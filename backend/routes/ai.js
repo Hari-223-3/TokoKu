@@ -2,6 +2,7 @@ import { Router } from "express";
 import db from "../db.js";
 import { requireAuth, requireClient } from "../middleware/auth.js";
 import { toProduct } from "./products.js";
+import { keywordSearch } from "../utils/keywordSearch.js";
 
 const router = Router();
 
@@ -62,8 +63,6 @@ function parseAnswer(content) {
 
 const findAvailableProducts = db.prepare("SELECT * FROM products WHERE is_active = 1 AND stock > 0 ORDER BY id");
 
-const UNAVAILABLE = "Asisten AI sedang tidak tersedia. Coba lagi nanti.";
-
 // Tanya satu model. Hasil: { answer } bila berhasil, atau { error } berisi alasan gagal:
 //   "rate"   -> model sedang penuh / kuota habis (429)
 //   "filter" -> permintaan diblokir filter konten
@@ -120,9 +119,6 @@ router.post("/recommend", requireAuth, requireClient, async (req, res) => {
   if (query.length > MAX_QUERY_LENGTH) {
     return res.status(400).json({ message: `Permintaan maksimal ${MAX_QUERY_LENGTH} karakter` });
   }
-  if (!process.env.OPENROUTER_API_KEY) {
-    return res.status(503).json({ message: "Fitur asisten AI belum diaktifkan di server" });
-  }
   if (isRateLimited(req.user.id)) {
     return res.status(429).json({ message: "Terlalu banyak permintaan ke asisten AI. Coba lagi beberapa menit lagi." });
   }
@@ -137,15 +133,17 @@ router.post("/recommend", requireAuth, requireClient, async (req, res) => {
     { role: "user", content: `Katalog produk yang tersedia:\n${catalog}\n\nPermintaan pembeli:\n${query}` },
   ];
 
-  const models = (process.env.OPENROUTER_MODEL || DEFAULT_MODELS)
-    .split(",")
-    .map((m) => m.trim())
-    .filter(Boolean);
+  // Tanpa API key tidak ada model yang dicoba, jadi langsung memakai pencarian kata kunci
+  const models = process.env.OPENROUTER_API_KEY
+    ? (process.env.OPENROUTER_MODEL || DEFAULT_MODELS)
+        .split(",")
+        .map((m) => m.trim())
+        .filter(Boolean)
+    : [];
 
   // Coba model satu per satu sampai ada yang menjawab dengan benar, dalam batas waktu total TIMEOUT_MS
   const deadline = Date.now() + TIMEOUT_MS;
   let answer = null;
-  let allRateLimited = true;
   for (const model of models) {
     const remaining = deadline - Date.now();
     if (remaining < 2000) break;
@@ -157,12 +155,15 @@ router.post("/recommend", requireAuth, requireClient, async (req, res) => {
     if (result.error === "filter") {
       return res.status(400).json({ message: "Asisten AI tidak bisa membantu permintaan ini. Coba tulis dengan kata lain." });
     }
-    if (result.error !== "rate") allRateLimited = false;
   }
 
+  // Cadangan (mock): OpenRouter gagal, kuota habis, atau belum diaktifkan
   if (!answer) {
-    if (allRateLimited) return res.status(429).json({ message: "Asisten AI sedang ramai. Coba lagi sebentar lagi." });
-    return res.status(503).json({ message: UNAVAILABLE });
+    const { reply, picks } = keywordSearch(query, products);
+    return res.json({
+      reply,
+      recommendations: picks.map(({ product, reason }) => ({ product: toProduct(product), reason })),
+    });
   }
 
   // ID produk dari AI dicocokkan ulang dengan database: yang tidak ada, nonaktif, atau stoknya habis dibuang
