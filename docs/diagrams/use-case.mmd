@@ -1,0 +1,32 @@
+flowchart LR
+  visitor(["👤 Visitor"])
+  client(["👤 Client"])
+  admin(["👤 Administrator"])
+  subgraph sys["TokoKu System"]
+    direction TB
+    uc1(["UC-1 View company profile & catalog"])
+    uc2(["UC-2 Register an account"])
+    uc3(["UC-3 Log in"])
+    uc4(["UC-4 View catalog & product detail"])
+    uc5(["UC-5 Place an order"])
+    uc6(["UC-6 Track my orders"])
+    uc7(["UC-7 AI: get product recommendations"])
+    uc8(["UC-8 Add / edit products"])
+    uc9(["UC-9 View all orders"])
+    uc10(["UC-10 Update order status"])
+    uc11(["UC-11 View sales statistics"])
+  end
+  visitor --- uc1
+  client --- uc2
+  client --- uc3
+  client --- uc4
+  client --- uc5
+  client --- uc6
+  client --- uc7
+  admin --- uc3
+  admin --- uc8
+  admin --- uc9
+  admin --- uc10
+  admin --- uc11
+  classDef ai fill:#F5E6D3,stroke:#7A5B1E
+  class uc7 ai

@@ -1,0 +1,42 @@
+erDiagram
+  users ||--o{ orders : "places"
+  orders ||--|{ order_items : "contains"
+  products ||--o{ order_items : "appears in"
+  users {
+    INTEGER id PK
+    TEXT username UK "lowercase"
+    TEXT password_hash "bcrypt"
+    TEXT name
+    TEXT role "administrator | client"
+  }
+  products {
+    INTEGER id PK
+    TEXT name
+    TEXT category
+    INTEGER price "rupiah, > 0"
+    INTEGER stock ">= 0"
+    TEXT description
+    TEXT image_url
+    INTEGER estimated_days "> 0"
+    INTEGER is_active "1 | 0"
+  }
+  orders {
+    INTEGER id PK
+    TEXT order_number UK "INV-YYYYMMDD-XXX"
+    INTEGER customer_id FK "users.id"
+    INTEGER total_amount "computed by server"
+    TEXT status "Pending..Selesai"
+    TEXT shipping_method
+    TEXT shipping_address
+    TEXT estimated_arrival "YYYY-MM-DD"
+    TEXT notes
+    TEXT created_at "YYYY-MM-DD"
+  }
+  order_items {
+    INTEGER id PK
+    INTEGER order_id FK "orders.id, cascade"
+    INTEGER product_id FK "products.id"
+    TEXT product_name "copied"
+    INTEGER qty "> 0"
+    INTEGER price_at_purchase "copied"
+  }

@@ -9,6 +9,8 @@ dist/
 .env
 .env.*
 !.env.example
+# URL backend untuk build GitHub Pages — bukan rahasia (ikut ter-bundle ke website), jadi boleh di-commit
+!web-admin/.env.production
 
 # File database SQLite lokal (dibuat ulang dengan `npm run seed`)
 *.db

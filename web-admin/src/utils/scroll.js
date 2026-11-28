@@ -1,58 +1,31 @@
-// Scroll halus dengan durasi yang bisa diatur.
-// scroll-behavior: "smooth" bawaan browser terlalu cepat dan kecepatannya tidak bisa diubah,
-// jadi posisi scroll dianimasikan sendiri frame demi frame dengan requestAnimationFrame.
+// Scroll halus ke posisi / section tertentu.
+// Animasinya dikerjakan Lenis (lihat lib/animation.js) sehingga menyatu dengan smooth scroll halaman:
+// tidak "melawan" scroll user, dan langsung berhenti bila user memutar mouse / menyentuh layar.
+import { getLenis } from "../lib/animation";
 
-// Atur kecepatan di sini (milidetik). Jarak jauh sedikit lebih lama, tapi tetap dibatasi.
-const MIN_DURATION = 900;
-const MAX_DURATION = 1600;
+// Atur kecepatan di sini (detik). Jarak jauh sedikit lebih lama, tapi tetap dibatasi.
+const MIN_DURATION = 0.9;
+const MAX_DURATION = 1.6;
 
 // Kurva "ease-in-out": mulai pelan, cepat di tengah, melambat saat hampir sampai
 const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-let frameId = null;
-
-function stopOnUserScroll() {
-  // user memutar mouse / menyentuh layar -> hentikan animasi agar tidak "melawan" user
-  if (frameId) cancelAnimationFrame(frameId);
-  frameId = null;
-  removeListeners();
-}
-function removeListeners() {
-  window.removeEventListener("wheel", stopOnUserScroll);
-  window.removeEventListener("touchstart", stopOnUserScroll);
-}
-
 export function smoothScrollTo(targetY) {
-  const startY = window.scrollY;
+  const lenis = getLenis();
+  // tinggi halaman bisa baru saja berubah (mis. katalog selesai dimuat) -> minta Lenis mengukur ulang dulu
+  lenis?.resize();
   const maxY = document.documentElement.scrollHeight - window.innerHeight;
   const endY = Math.max(0, Math.min(targetY, maxY));
-  const distance = endY - startY;
 
-  if (frameId) cancelAnimationFrame(frameId);
-  removeListeners();
-
-  // Hormati pengaturan "kurangi animasi" di sistem operasi
-  if (Math.abs(distance) < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  // Lenis tidak aktif bila user memilih "kurangi animasi" di sistem operasi -> lompat langsung
+  if (!lenis) {
     window.scrollTo(0, endY);
     return;
   }
 
-  const duration = Math.min(MAX_DURATION, Math.max(MIN_DURATION, Math.abs(distance) * 0.4));
-  const startTime = performance.now();
-  window.addEventListener("wheel", stopOnUserScroll, { passive: true });
-  window.addEventListener("touchstart", stopOnUserScroll, { passive: true });
-
-  function step(now) {
-    const progress = Math.min(1, (now - startTime) / duration);
-    window.scrollTo(0, startY + distance * easeInOutCubic(progress));
-    if (progress < 1) {
-      frameId = requestAnimationFrame(step);
-    } else {
-      frameId = null;
-      removeListeners();
-    }
-  }
-  frameId = requestAnimationFrame(step);
+  const distance = Math.abs(endY - window.scrollY);
+  const duration = Math.min(MAX_DURATION, Math.max(MIN_DURATION, distance * 0.0004));
+  lenis.scrollTo(endY, { duration, easing: easeInOutCubic });
 }
 
 // Scroll ke elemen berdasarkan id, berhenti tepat di bawah header yang sticky

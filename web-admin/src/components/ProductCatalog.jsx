@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useId, useState } from "react";
+import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { CATEGORIES, LOW_STOCK_LIMIT } from "../data/products";
@@ -6,6 +7,7 @@ import { formatRupiah } from "../utils/format";
 import EmptyState from "./EmptyState";
 import Icon from "./Icon";
 import ProductThumb from "./ProductThumb";
+import { EASE_OUT, SPRING } from "../lib/animation";
 
 const BTN = "rounded-full px-3.5 py-1.5 text-xs font-bold transition hover:-translate-y-px";
 
@@ -36,9 +38,17 @@ function CardAction({ product }) {
   );
 }
 
-export function ProductCard({ product }) {
+// Kartu produk. `index` dipakai untuk jeda muncul bergiliran (dibatasi supaya katalog panjang tidak lama menunggu).
+export function ProductCard({ product, index = 0 }) {
   return (
-    <article className="group tk-fade-up flex flex-col">
+    <motion.article
+      layout
+      initial={{ opacity: 0, y: 24, scale: 0.96 }}
+      animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.5, ease: EASE_OUT, delay: Math.min(index, 8) * 0.04 } }}
+      exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }}
+      transition={SPRING}
+      className="group flex flex-col"
+    >
       <div className="relative mb-3 aspect-[4/5] overflow-hidden rounded-2xl">
         <ProductThumb product={product} className="h-full w-full transition-transform duration-300 group-hover:scale-105" iconSize={40} />
         {product.stock === 0 ? (
@@ -56,7 +66,7 @@ export function ProductCard({ product }) {
         <CardAction product={product} />
       </div>
       <span className="mt-1 text-[11.5px] text-muted">Dikirim ± {product.estimatedDays} hari</span>
-    </article>
+    </motion.article>
   );
 }
 
@@ -71,6 +81,8 @@ export default function ProductCatalog({
 }) {
   const [category, setCategory] = useState(CATEGORIES.includes(initialCategory) ? initialCategory : "Semua");
   const [query, setQuery] = useState(initialQuery);
+  // id unik per katalog, supaya animasi "pill aktif meluncur" tidak tertukar bila ada 2 katalog di layar
+  const layoutGroupId = useId();
 
   const keyword = query.trim().toLowerCase();
   const filtered = products.filter(
@@ -84,20 +96,29 @@ export default function ProductCatalog({
   return (
     <div>
       <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="-mt-1.5 flex gap-2 overflow-x-auto pt-1.5 pb-1 [scrollbar-width:none]">
-          {["Semua", ...CATEGORIES].map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setCategory(cat)}
-              className={`shrink-0 rounded-full border-[1.5px] px-4 py-2 text-[13px] font-bold transition ${
-                category === cat ? "border-ink bg-ink text-ivory" : "border-border bg-white text-ink hover:-translate-y-0.5 hover:border-ink"
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
+        <LayoutGroup id={layoutGroupId}>
+          <div className="-mt-1.5 flex gap-2 overflow-x-auto pt-1.5 pb-1 [scrollbar-width:none]">
+            {["Semua", ...CATEGORIES].map((cat) => {
+              const active = category === cat;
+              return (
+                <motion.button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategory(cat)}
+                  whileTap={{ scale: 0.94 }}
+                  aria-pressed={active}
+                  className={`relative shrink-0 rounded-full border-[1.5px] px-4 py-2 text-[13px] font-bold transition-colors ${
+                    active ? "border-ink text-ivory" : "border-border bg-white text-ink hover:border-ink"
+                  }`}
+                >
+                  {/* latar hitam pill aktif berpindah halus ke pill yang baru dipilih */}
+                  {active && <motion.span layoutId="catalog-pill" transition={SPRING} className="absolute -inset-[1.5px] rounded-full bg-ink" />}
+                  <span className="relative">{cat}</span>
+                </motion.button>
+              );
+            })}
+          </div>
+        </LayoutGroup>
         <div className="flex items-center gap-2.5 rounded-full border-[1.5px] border-border bg-white py-1.5 pr-1.5 pl-4 transition focus-within:border-ink focus-within:shadow-[0_0_0_4px_rgba(21,19,15,0.06)] lg:w-72">
           <Icon name="search" size={16} className="text-muted" />
           <input
@@ -112,24 +133,29 @@ export default function ProductCatalog({
       </div>
 
       {shown.length === 0 ? (
-        <EmptyState message="Produk tidak ditemukan" icon="search">
-          <button
-            type="button"
-            onClick={() => {
-              setCategory("Semua");
-              setQuery("");
-            }}
-            className="text-sm font-bold text-coral hover:underline"
-          >
-            Reset filter
-          </button>
-        </EmptyState>
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: EASE_OUT }}>
+          <EmptyState message="Produk tidak ditemukan" icon="search">
+            <button
+              type="button"
+              onClick={() => {
+                setCategory("Semua");
+                setQuery("");
+              }}
+              className="text-sm font-bold text-coral hover:underline"
+            >
+              Reset filter
+            </button>
+          </EmptyState>
+        </motion.div>
       ) : (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4">
-          {shown.map((p) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
-        </div>
+        // popLayout: kartu yang keluar langsung dilepas dari grid, kartu lain bergeser mengisi tempatnya
+        <motion.div layout className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4">
+          <AnimatePresence mode="popLayout" initial={false}>
+            {shown.map((p, i) => (
+              <ProductCard key={p.id} product={p} index={i} />
+            ))}
+          </AnimatePresence>
+        </motion.div>
       )}
 
       {limit && filtered.length > limit && (

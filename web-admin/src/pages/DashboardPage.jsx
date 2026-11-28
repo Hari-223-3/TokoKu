@@ -1,4 +1,5 @@
 import { useSearchParams } from "react-router-dom";
+import { AnimatePresence } from "motion/react";
 import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
 import AdminDashboard from "../components/AdminDashboard";
@@ -24,7 +25,7 @@ export default function DashboardPage() {
   return (
     <>
       {isAdmin ? <AdminDashboard view={view} /> : <ClientDashboard view={view} />}
-      {showPromo && <PromoModal onClose={clearJustLoggedIn} />}
+      <AnimatePresence>{showPromo && <PromoModal key="promo" onClose={clearJustLoggedIn} />}</AnimatePresence>
     </>
   );
 }

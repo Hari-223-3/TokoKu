@@ -1,0 +1,16 @@
+flowchart TD
+  start((●)) --> ask[Client types a need,<br/>e.g. 'outfit kondangan, budget 500 ribu']
+  ask --> valid{1–300 characters?}
+  valid -- No --> e400[Show error 400] --> ask
+  valid -- Yes --> limit{Fewer than 10 questions<br/>in the last 10 minutes?}
+  limit -- No --> e429[Show 'Terlalu banyak permintaan' 429] --> stop
+  limit -- Yes --> catalog[Server reads active, in-stock products]
+  catalog --> ai[Send catalog + question to OpenRouter API<br/>asking for a JSON answer]
+  ai --> answered{Valid JSON answer?}
+  answered -- "No: API error / timeout / no token" --> e503[Show 'Asisten AI sedang tidak tersedia' 503] --> stop
+  answered -- Yes --> filter[Server keeps only product IDs that exist,<br/>are active and in stock; max 3]
+  filter --> show[Show reply + product cards with reasons]
+  show --> tap{Client taps a product?}
+  tap -- Yes --> detail[Open product detail → order flow]
+  tap -- No --> stop((◉))
+  detail --> stop

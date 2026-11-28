@@ -4,11 +4,13 @@ Company profile and price catalog for the fashion brand **TokoKu**, with real lo
 
 The public site is a single scrolling page: Home (storefront) → Catalog → About Us, no login required. Through the **Masuk** (Log in) button, clients can register, log in, order products and track their orders, and administrators manage products, orders and sales statistics.
 
+The mobile app is for clients: browse the catalog, order, track order status, and ask the **AI shopping assistant**, which picks matching products from the catalog (free AI models through the OpenRouter API, called only from the backend).
+
 | Part | Folder | Stack |
 |---|---|---|
 | Web app (public site + admin & client dashboards) | [`web-admin/`](web-admin) | React + Vite + React Router + Tailwind |
-| Backend API | [`backend/`](backend) | Express + SQLite (better-sqlite3), bcrypt + JWT |
-| Mobile app | `mobile-app/` | React Native + Expo (coming in Week 12) |
+| Backend API | [`backend/`](backend) | Express + SQLite (better-sqlite3), bcrypt + JWT, OpenRouter API (OpenAI-compatible, plain `fetch`) |
+| Mobile app (clients) | [`mobile-app/`](mobile-app) | React Native + Expo SDK 58 + React Navigation |
 
 ## Team
 
@@ -23,8 +25,10 @@ The public site is a single scrolling page: Home (storefront) → Catalog → Ab
 
 - Repository: https://github.com/Hari-223-3/TokoKu
 - Website (GitHub Pages): https://hari-223-3.github.io/TokoKu/
+- Backend API: _not deployed yet (Week 13)_. See [Deploying the backend](#deploying-the-backend-week-13).
+- Mobile app: run with Expo Go, see [Mobile app](#3-mobile-app-expo-go).
 
-> **Note:** the GitHub Pages site only contains the web app. It needs a deployed backend to load products and log in, and backend hosting is covered in **Week 13**. Until then, run both parts locally as shown below.
+> **Note:** the GitHub Pages site only contains the web app. It needs a deployed backend to load products and log in, and backend hosting is covered in **Week 13**. Until then, run the parts locally as shown below.
 
 ## Running locally
 
@@ -42,6 +46,10 @@ npm run dev                   # starts the API with auto-restart (use `npm start
 
 Check that it runs: open http://localhost:3000/api/health. It should show `{"status":"ok", ...}`.
 
+**AI shopping assistant (optional):** create an API key at [openrouter.ai/keys](https://openrouter.ai/keys), put it in `OPENROUTER_API_KEY` in `backend/.env`, then restart the backend (nodemon does not watch `.env`). By default the backend uses free models (`:free`); a free-tier OpenRouter account allows 50 free-model requests per day, and free models are sometimes busy, so the backend tries the next model in the list when one fails. Without a key everything else works and the assistant answers *"Fitur asisten AI belum diaktifkan di server"*. The key stays in the backend only; never put it in the web or mobile `.env`, because those values are bundled into the app where anyone can read them.
+
+**Quick check of the whole flow:** with the backend running, `npm run smoke` registers a test client, places an order, changes its status as admin and checks stock, access rules (401/403) and the AI endpoint. It adds one test account and order, so run `npm run seed` afterwards to get the clean demo data back.
+
 ### 2. Web app (http://localhost:5173/TokoKu/)
 
 Open a **second** terminal (keep the backend running):
@@ -56,6 +64,27 @@ npm run dev
 Other web commands: `npm run build` (output in `web-admin/dist/`), `npm run lint`, and `npm run deploy` (build + publish to the `gh-pages` branch).
 
 If the web app shows *"Tidak dapat terhubung ke server"*, the backend is not running or `VITE_API_URL` is wrong.
+
+### 3. Mobile app (Expo Go)
+
+Install **Expo Go** on your phone (Play Store / App Store). The phone and the laptop must be on the **same Wi-Fi**. Keep the backend running, then in a third terminal:
+
+```powershell
+cd mobile-app
+npm install
+npx expo start        # shows a QR code
+```
+
+Scan the QR code with Expo Go (Android) or the Camera app (iPhone). Log in with a client account, e.g. `budi` / `budi123`. Admin accounts are refused on mobile: admins use the web app.
+
+The app finds the backend by itself: it uses the laptop's IP address (the one Expo prints) with port 3000, because `localhost` on a phone means the phone itself. To use another backend, such as the deployed one, copy `.env.example` to `.env`, set `EXPO_PUBLIC_API_URL`, and restart `npx expo start`. If the app shows *"Tidak dapat terhubung ke server"*:
+
+- Check that the phone and laptop are on the same Wi-Fi.
+- Allow Node.js through the Windows firewall (private networks).
+- Open `http://<laptop-IP>:3000/api/health` in the phone's browser to test the connection.
+- Tunnel mode (`npx expo start --tunnel`) does not reach a local backend, so `EXPO_PUBLIC_API_URL` must point to a deployed one.
+
+Product photos load from the GitHub Pages site (`EXPO_PUBLIC_IMAGE_BASE_URL`), because the database stores relative paths such as `images/products/hoodie-zip.jpg`.
 
 ## Deploying the web app (GitHub Pages)
 
@@ -73,9 +102,44 @@ GitHub Pages serves the built site from the `gh-pages` branch, which `npm run de
 
 The site's address must match `base: '/TokoKu/'` in `web-admin/vite.config.js`. If the repository is renamed, change `base` to the new name (capital letters included). Until the backend is hosted (Week 13), the deployed site opens, but the catalog shows *"Tidak dapat terhubung ke server"* and login does not work, because the build calls `http://localhost:3000/api`.
 
+## Deploying the backend (Week 13)
+
+The hosting platform is chosen in class, but the backend's needs are the same on any platform:
+
+- **An always-on Node.js server, not serverless functions.** `better-sqlite3` is a native module and the database is a single file.
+- **A persistent disk (volume).** Without one, many free hosts wipe files on every restart or redeploy, and every order is lost.
+
+| Setting | Value |
+|---|---|
+| Root directory | `backend` |
+| Build command | `npm install` |
+| Start command | `npm run seed:if-empty && npm start` |
+| Node.js version | 20 or newer (see `engines` in `backend/package.json`) |
+
+| Environment variable | Value |
+|---|---|
+| `JWT_SECRET` | A new long random string, not the one from your laptop |
+| `CORS_ORIGIN` | `https://hari-223-3.github.io` (no `/TokoKu`, no trailing `/`) |
+| `DB_PATH` | A file on the persistent disk, e.g. `/data/tokoku.db` |
+| `OPENROUTER_API_KEY` | OpenRouter API key for the AI assistant (optional) |
+| `OPENROUTER_MODEL` | Optional; comma-separated model IDs, tried in order (default `baidu/ernie-5.5-flash-preview:free,particle-ai/particle-1:free,inclusionai/ling-3.2-flash:free`) |
+| `PORT` | Usually set by the platform; the server already reads it |
+
+`seed:if-empty` fills in the demo data only on the very first start, when the database is still empty. It never deletes existing data. Do not use `npm run seed` in the start command: it resets the whole database.
+
+After the backend is live:
+
+1. Open `https://<backend>/api/health`. It should return `{"status":"ok", ...}`.
+2. **Web:** create `web-admin/.env.production` containing `VITE_API_URL=https://<backend>/api`, then run `npm run deploy` again. The API URL is not a secret, and `.gitignore` allows committing this one file.
+3. **Mobile:** set `EXPO_PUBLIC_API_URL=https://<backend>/api` in `mobile-app/.env` and restart `npx expo start`.
+4. From `backend/`, run `npm run smoke -- https://<backend>/api` to check the whole flow on the live server.
+5. Update the links at the top of this README and on the first page of the design document.
+
+Free hosting often "sleeps" after a period without traffic, so the first request can take a while. Open `/api/health` a few minutes before a demo.
+
 ## Demo accounts
 
-Created by `npm run seed`. New client accounts can also be made on the **Daftar** (Register) page at `#/daftar`.
+Created by `npm run seed`. New client accounts can also be made on the **Daftar** (Register) page at `#/daftar` or in the mobile app.
 
 | Username | Password | Role |
 |---|---|---|
@@ -88,7 +152,7 @@ Created by `npm run seed`. New client accounts can also be made on the **Daftar*
 
 ## API endpoints
 
-Base URL: `http://localhost:3000/api`. Requests and responses are JSON with camelCase fields. Protected routes need the header `Authorization: Bearer <token>`. Errors always look like `{ "message": "..." }` (in Indonesian) with a 400, 401, 403, 404 or 409 status.
+Base URL: `http://localhost:3000/api`. Requests and responses are JSON with camelCase fields. Protected routes need the header `Authorization: Bearer <token>`. Errors always look like `{ "message": "..." }` (in Indonesian) with a 400, 401, 403, 404, 409, 429 or 503 status.
 
 | Method | Endpoint | Auth | Request body | Response |
 |---|---|---|---|---|
@@ -105,12 +169,28 @@ Base URL: `http://localhost:3000/api`. Requests and responses are JSON with came
 | `GET` | `/orders/mine` | Client | – | The logged-in client's orders |
 | `POST` | `/orders` | Client | `{ items: [{ productId, qty }], shippingMethod, shippingAddress, notes? }` | `201` the new order. The server looks up prices, computes the total, order number and estimated arrival, and reduces stock in one transaction. Insufficient stock → `400` |
 | `PATCH` | `/orders/:id/status` | Admin | `{ status }` (`Pending`, `Dibayar`, `Diproses`, `Dikirim`, `Selesai`) | the updated order |
+| `POST` | `/ai/recommend` | Client | `{ query }` (max 300 characters, e.g. `"outfit kondangan, budget 500 ribu"`) | `{ reply, recommendations: [{ product, reason }] }`, at most 3 products. See below |
 
 Tokens expire after 1 day. Passwords are stored only as bcrypt hashes.
 
+**How `/ai/recommend` works:**
+
+1. The backend sends the active, in-stock products (name, category, price, description, but no customer data) and the client's question to OpenRouter's OpenAI-compatible `POST /chat/completions`. The models in `OPENROUTER_MODEL` are tried in order: if one is busy (429), fails, or returns an empty / non-JSON answer, the next one is tried, all within 45 seconds in total. See the model list at https://openrouter.ai/models.
+2. The prompt asks for JSON only, in the shape `{ reply, recommendations: [{ productId, reason }] }`. The backend also accepts JSON wrapped in a code block or preceded by `<think>` text.
+3. Every `productId` is checked against the database. Unknown, inactive and sold-out products are dropped, so the AI cannot recommend a product that does not exist.
+4. If the model's content filter blocks the question, the endpoint answers `400` with a request to rephrase it. The call times out after 30 seconds.
+
+Possible errors:
+
+| Status | When |
+|---|---|
+| `400` | Empty or too-long question |
+| `429` | More than 10 questions per 10 minutes per user, or every model in the list is busy / the OpenRouter daily quota is used up |
+| `503` | No `OPENROUTER_API_KEY` is set, or every model failed (wrong token, timeout, invalid answer). The real error goes to the server log only |
+
 ## Database tables
 
-SQLite file `backend/tokoku.db` (not committed; created by `npm run seed`). The schema is in `backend/db.js` and foreign keys are enforced (`PRAGMA foreign_keys = ON`). Prices are whole rupiah (`INTEGER`) and dates are `TEXT` in `YYYY-MM-DD` format.
+SQLite file `backend/tokoku.db`, or the path in `DB_PATH` (not committed; created by `npm run seed`). The schema is in `backend/db.js` and foreign keys are enforced (`PRAGMA foreign_keys = ON`). Prices are whole rupiah (`INTEGER`) and dates are `TEXT` in `YYYY-MM-DD` format.
 
 | Table | Column | Type | Notes |
 |---|---|---|---|
@@ -158,3 +238,19 @@ Relationships: one user has many orders, one order has many order items, and one
 | `#/form` | Store | Admin: add/edit product (`?id=`). Client: create an order (`?productId=`) |
 
 The company profile content lives in `web-admin/src/data/company.js`. Store logo: `web-admin/public/images/logo-mark.png` (the emblem cropped from `web-admin/Logo TokoKu.jpg`), used through the `src/components/Logo.jsx` component; the favicon is `web-admin/public/favicon.png`. Product photos are in `web-admin/public/images/products/`, with their sources and licenses in `CREDITS.md`. The demo data (products, orders, users) lives in `backend/data/seedData.js`.
+
+## Screens (mobile app)
+
+Clients only. After login there is a bottom tab bar with four tabs; product detail and the order form open on top of it.
+
+| Screen | File (`mobile-app/src/screens/`) | Endpoint |
+|---|---|---|
+| Login / Register | `LoginScreen.js` | `POST /auth/login`, `POST /auth/register`, `GET /auth/me` (restores the session) |
+| Catalog: search + category filter | `CatalogScreen.js` | `GET /products` |
+| Product detail | `ProductDetailScreen.js` | `GET /products/:id` |
+| Create order | `OrderFormScreen.js` | `POST /orders` (the address is prefilled from the last order) |
+| AI assistant | `AssistantScreen.js` | `POST /ai/recommend` |
+| My orders + status progress | `OrdersScreen.js` | `GET /orders/mine` (reloaded each time the tab opens) |
+| Account / log out | `AccountScreen.js` | – |
+
+The token is stored encrypted on the phone with `expo-secure-store`. When the server rejects it (expired after 1 day), the app logs out and asks to log in again.

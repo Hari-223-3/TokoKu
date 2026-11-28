@@ -15,7 +15,7 @@ export default function CatalogSection() {
   return (
     <section id="katalog" className="scroll-mt-[72px] border-t border-border-soft">
       <div className="mx-auto max-w-[1280px] px-4 pt-14 pb-12 sm:px-8">
-        <div className="mb-7">
+        <div data-reveal className="mb-7">
           <span className="mb-3 inline-block rounded-full border border-border px-3 py-1.5 text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
             Katalog Harga
           </span>

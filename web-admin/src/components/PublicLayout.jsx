@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { motion } from "motion/react";
+import { SPRING } from "../lib/animation";
 import { useAuth } from "../context/AuthContext";
 import { COMPANY } from "../data/company";
 import Logo from "./Logo";
@@ -58,11 +60,13 @@ function PublicNavbar() {
                 key={item.to}
                 to={item.to}
                 aria-current={isActive ? "true" : undefined}
-                className={`relative py-1 text-[13.5px] text-ink after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:origin-left after:bg-ink after:transition-transform sm:text-sm ${
-                  isActive ? "font-bold after:scale-x-100" : "font-semibold after:scale-x-0 hover:after:scale-x-100"
+                className={`relative py-1 text-[13.5px] text-ink after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:origin-left after:scale-x-0 after:bg-ink after:transition-transform sm:text-sm ${
+                  isActive ? "font-bold" : "font-semibold hover:after:scale-x-100"
                 }`}
               >
                 {item.label}
+                {/* garis bawah section aktif meluncur dari Katalog ke About Us mengikuti scroll */}
+                {isActive && <motion.span layoutId="public-nav-underline" transition={SPRING} className="absolute inset-x-0 -bottom-1 h-0.5 bg-ink" />}
               </Link>
             );
           })}
