@@ -68,6 +68,14 @@ export function DataProvider({ children }) {
     return product;
   }
 
+  // Hapus produk (admin). Server menghapus permanen bila produk belum pernah dipesan;
+  // bila sudah pernah dipesan, produk hanya dinonaktifkan (result.deleted === false) agar riwayat pesanan tetap utuh.
+  async function deleteProduct(id) {
+    const result = await api(`/products/${id}`, { method: "DELETE" });
+    await reloadProducts();
+    return result;
+  }
+
   // Cukup kirim { items: [{ productId, qty }], shippingMethod, shippingAddress, notes }.
   // Harga, total, nomor invoice, dan estimasi tiba dihitung oleh server.
   async function addOrder(data) {
@@ -84,7 +92,7 @@ export function DataProvider({ children }) {
     return order;
   }
 
-  const value = { products, orders, loading, error, addProduct, updateProduct, addOrder, updateOrderStatus };
+  const value = { products, orders, loading, error, addProduct, updateProduct, deleteProduct, addOrder, updateOrderStatus };
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }
 

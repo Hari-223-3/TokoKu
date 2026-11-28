@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { AnimatePresence, motion } from "motion/react";
+import { lockScroll, SPRING } from "../lib/animation";
 import { useAuth } from "../context/AuthContext";
 import { initials } from "../utils/format";
 import Icon from "./Icon";
@@ -21,6 +23,18 @@ const MENU = {
 };
 
 const ROLE_LABEL = { administrator: "Administrator", client: "Client" };
+
+const MotionLink = motion.create(Link);
+
+// Variants drawer mobile: panel meluncur dengan spring, lalu isi menu muncul bergiliran
+const DRAWER_PANEL = {
+  open: { x: 0, transition: { type: "spring", stiffness: 340, damping: 34, staggerChildren: 0.05, delayChildren: 0.12 } },
+  closed: { x: "-100%", transition: { duration: 0.25, ease: [0.4, 0, 1, 1] } },
+};
+const DRAWER_ITEM = {
+  open: { opacity: 1, x: 0 },
+  closed: { opacity: 0, x: -18 },
+};
 
 function useActiveView() {
   const { pathname, search } = useLocation();
@@ -50,6 +64,9 @@ export default function Navbar() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const items = MENU[user.role];
 
+  // selama drawer terbuka, halaman di belakangnya tidak ikut ter-scroll
+  useEffect(() => (drawerOpen ? lockScroll() : undefined), [drawerOpen]);
+
   // setelah logout, ProtectedRoute otomatis mengarahkan ke beranda company profile
   function handleLogout() {
     logout();
@@ -71,12 +88,14 @@ export default function Navbar() {
                 <Link
                   key={item.label}
                   to={item.to}
-                  className={`flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-[13.5px] transition-colors ${
-                    active ? "bg-coral font-bold text-ink" : "font-semibold text-ivory hover:bg-ivory/10"
+                  className={`relative flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-[13.5px] transition-colors ${
+                    active ? "font-bold text-ink" : "font-semibold text-ivory hover:bg-ivory/10"
                   }`}
                 >
-                  <Icon name={item.icon} size={17} />
-                  {item.label}
+                  {/* latar coral menu aktif berpindah halus saat menu lain dipilih */}
+                  {active && <motion.span layoutId="sidebar-active" transition={SPRING} className="absolute inset-0 rounded-[10px] bg-coral" />}
+                  <Icon name={item.icon} size={17} className="relative" />
+                  <span className="relative">{item.label}</span>
                 </Link>
               );
             })}
@@ -116,11 +135,12 @@ export default function Navbar() {
                 <Link
                   key={item.label}
                   to={item.to}
-                  className={`relative py-1 text-sm font-semibold text-ink after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:bg-ink after:transition-transform ${
-                    active ? "after:scale-x-100" : "after:scale-x-0 hover:after:scale-x-100"
+                  className={`relative py-1 text-sm font-semibold text-ink after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:scale-x-0 after:bg-ink after:transition-transform ${
+                    active ? "" : "hover:after:scale-x-100"
                   }`}
                 >
                   {item.label}
+                  {active && <motion.span layoutId="topnav-underline" transition={SPRING} className="absolute inset-x-0 -bottom-1 h-0.5 bg-ink" />}
                 </Link>
               );
             })}
@@ -146,60 +166,77 @@ export default function Navbar() {
       </header>
 
       {/* ---------- Drawer (mobile), mengikuti desain "Menu / Navigation" ---------- */}
-      {drawerOpen && (
-        <div className="fixed inset-0 z-30 md:hidden">
-          <div className="absolute inset-0 bg-ink/55" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
-          <div className="tk-drawer absolute inset-y-0 left-0 flex w-[320px] max-w-[85vw] flex-col bg-ivory px-5 pt-7 pb-6 shadow-[12px_0_32px_rgba(0,0,0,0.25)]">
-            <div className="mb-6 flex items-center justify-between">
-              <Logo size={32} textClassName="text-xl text-ink" />
-              <button
-                type="button"
-                aria-label="Tutup menu"
-                onClick={() => setDrawerOpen(false)}
-                className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-border bg-white hover:bg-ivory-alt"
-              >
-                <Icon name="close" size={15} strokeWidth={2} />
+      <AnimatePresence>
+        {drawerOpen && (
+          <motion.div key="drawer" className="fixed inset-0 z-30 md:hidden" initial="closed" animate="open" exit="closed">
+            <motion.div
+              className="absolute inset-0 bg-ink/55"
+              onClick={() => setDrawerOpen(false)}
+              aria-hidden="true"
+              variants={{ open: { opacity: 1 }, closed: { opacity: 0 } }}
+              transition={{ duration: 0.25 }}
+            />
+            <motion.div
+              variants={DRAWER_PANEL}
+              className="absolute inset-y-0 left-0 flex w-[320px] max-w-[85vw] flex-col bg-ivory px-5 pt-7 pb-6 shadow-[12px_0_32px_rgba(0,0,0,0.25)]"
+            >
+              <div className="mb-6 flex items-center justify-between">
+                <Logo size={32} textClassName="text-xl text-ink" />
+                <button
+                  type="button"
+                  aria-label="Tutup menu"
+                  onClick={() => setDrawerOpen(false)}
+                  className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-border bg-white hover:bg-ivory-alt"
+                >
+                  <Icon name="close" size={15} strokeWidth={2} />
+                </button>
+              </div>
+
+              <motion.div variants={DRAWER_ITEM} className="mb-1.5 text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+                {isAdmin ? "Kelola Toko" : "Belanja"}
+              </motion.div>
+              <nav className="flex flex-col">
+                {items.map((item) => {
+                  const active = activeView === item.view;
+                  return (
+                    <MotionLink
+                      key={item.label}
+                      to={item.to}
+                      onClick={() => setDrawerOpen(false)}
+                      variants={DRAWER_ITEM}
+                      whileTap={{ scale: 0.97 }}
+                      className={`flex items-center gap-3 rounded-xl px-2 py-3 hover:bg-ivory-alt ${active ? "bg-ivory-alt" : ""}`}
+                    >
+                      <Icon name={item.icon} size={18} className={active ? "text-coral" : "text-ink"} />
+                      <span className={`flex-1 text-[15px] ${active ? "font-bold text-coral" : "font-semibold text-ink"}`}>
+                        {item.label}
+                      </span>
+                      <Icon name="chevron" size={15} className="text-muted" />
+                    </MotionLink>
+                  );
+                })}
+              </nav>
+
+              <motion.div variants={DRAWER_ITEM} className="mt-5 mb-1.5 text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+                Website
+              </motion.div>
+              <MotionLink to="/" variants={DRAWER_ITEM} whileTap={{ scale: 0.97 }} className="flex items-center gap-3 rounded-xl px-2 py-3 hover:bg-ivory-alt">
+                <Icon name="sparkle" size={18} />
+                <span className="flex-1 text-[15px] font-semibold text-ink">Beranda TokoKu</span>
+                <Icon name="chevron" size={15} className="text-muted" />
+              </MotionLink>
+
+              <div className="flex-1" />
+              <motion.div variants={DRAWER_ITEM}>
+                <UserChip user={user} />
+              </motion.div>
+              <button type="button" onClick={handleLogout} className="mt-2 px-2 py-1 text-left text-[13px] font-semibold text-muted hover:underline">
+                Logout
               </button>
-            </div>
-
-            <div className="mb-1.5 text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
-              {isAdmin ? "Kelola Toko" : "Belanja"}
-            </div>
-            <nav className="flex flex-col">
-              {items.map((item) => {
-                const active = activeView === item.view;
-                return (
-                  <Link
-                    key={item.label}
-                    to={item.to}
-                    onClick={() => setDrawerOpen(false)}
-                    className={`flex items-center gap-3 rounded-xl px-2 py-3 hover:bg-ivory-alt ${active ? "bg-ivory-alt" : ""}`}
-                  >
-                    <Icon name={item.icon} size={18} className={active ? "text-coral" : "text-ink"} />
-                    <span className={`flex-1 text-[15px] ${active ? "font-bold text-coral" : "font-semibold text-ink"}`}>
-                      {item.label}
-                    </span>
-                    <Icon name="chevron" size={15} className="text-muted" />
-                  </Link>
-                );
-              })}
-            </nav>
-
-            <div className="mt-5 mb-1.5 text-[11px] font-bold tracking-[0.1em] text-muted uppercase">Website</div>
-            <Link to="/" className="flex items-center gap-3 rounded-xl px-2 py-3 hover:bg-ivory-alt">
-              <Icon name="sparkle" size={18} />
-              <span className="flex-1 text-[15px] font-semibold text-ink">Beranda TokoKu</span>
-              <Icon name="chevron" size={15} className="text-muted" />
-            </Link>
-
-            <div className="flex-1" />
-            <UserChip user={user} />
-            <button type="button" onClick={handleLogout} className="mt-2 px-2 py-1 text-left text-[13px] font-semibold text-muted hover:underline">
-              Logout
-            </button>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

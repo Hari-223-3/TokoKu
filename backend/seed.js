@@ -1,9 +1,19 @@
+import "dotenv/config";
 import bcrypt from "bcryptjs";
 import db, { DB_PATH, createSchema } from "./db.js";
 import { ORDERS, PRODUCTS, USERS } from "./data/seedData.js";
 
 // `npm run seed`: hapus semua tabel lalu isi ulang dengan data awal.
 // Aman dijalankan berkali-kali — hasilnya selalu sama seperti data awal.
+// `npm run seed:if-empty`: hanya mengisi database yang masih kosong, data yang sudah ada tidak dihapus
+// (dipakai saat deploy, supaya pesanan asli tidak hilang setiap server restart).
+if (process.argv.includes("--if-empty")) {
+  const { n } = db.prepare("SELECT COUNT(*) AS n FROM users").get();
+  if (n > 0) {
+    console.log(`Database sudah berisi ${n} user, seed dilewati -> ${DB_PATH}`);
+    process.exit(0);
+  }
+}
 
 // Urutan drop: tabel anak dulu (order_items) agar tidak bentrok dengan foreign key
 db.exec(`

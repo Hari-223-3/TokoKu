@@ -7,9 +7,10 @@ export const ORDER_STATUSES = ["Pending", "Dibayar", "Diproses", "Dikirim", "Sel
 export const SHIPPING_METHODS = ["JNE Reguler", "JNE Express", "J&T", "SiCepat"];
 export const CATEGORIES = ["Pakaian Pria", "Pakaian Wanita", "Sepatu", "Tas", "Aksesoris"];
 
-// File database selalu di folder backend/, dari mana pun server dijalankan
+// File database default di folder backend/, dari mana pun server dijalankan.
+// Saat deploy, DB_PATH (di .env) bisa diarahkan ke disk permanen, mis. /data/tokoku.db
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-export const DB_PATH = path.join(__dirname, "tokoku.db");
+export const DB_PATH = process.env.DB_PATH ? path.resolve(process.env.DB_PATH) : path.join(__dirname, "tokoku.db");
 
 const db = new Database(DB_PATH);
 // SQLite mematikan foreign key secara default, jadi harus dinyalakan di setiap koneksi

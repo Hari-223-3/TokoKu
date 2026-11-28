@@ -1,4 +1,5 @@
 import { HashRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { MotionConfig } from "motion/react";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { DataProvider } from "./context/DataContext";
 import Layout from "./components/Layout";
@@ -8,6 +9,7 @@ import LoginPage from "./pages/LoginPage";
 import DashboardPage from "./pages/DashboardPage";
 import FormPage from "./pages/FormPage";
 import LoadingSpinner from "./components/LoadingSpinner";
+import SmoothScroll from "./components/SmoothScroll";
 
 // Ditampilkan sebentar saat sesi login dipulihkan dari token setelah refresh
 function SessionLoading() {
@@ -44,28 +46,32 @@ function GuestRoute({ children }) {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <DataProvider>
-        {/* HashRouter dipakai agar refresh halaman tidak 404 di GitHub Pages */}
-        <HashRouter>
-          <Routes>
-            {/* Area publik — satu halaman: Beranda, Katalog, About Us.
-                /katalog dan /about membuka halaman yang sama lalu scroll ke section-nya. */}
-            {["/", "/katalog", "/about"].map((path) => (
-              <Route key={path} path={path} element={<PublicLayout promo><HomePage /></PublicLayout>} />
-            ))}
+    // reducedMotion="user": animasi Motion otomatis dikurangi bila OS diset "kurangi animasi"
+    <MotionConfig reducedMotion="user">
+      <SmoothScroll />
+      <AuthProvider>
+        <DataProvider>
+          {/* HashRouter dipakai agar refresh halaman tidak 404 di GitHub Pages */}
+          <HashRouter>
+            <Routes>
+              {/* Area publik — satu halaman: Beranda, Katalog, About Us.
+                  /katalog dan /about membuka halaman yang sama lalu scroll ke section-nya. */}
+              {["/", "/katalog", "/about"].map((path) => (
+                <Route key={path} path={path} element={<PublicLayout promo><HomePage /></PublicLayout>} />
+              ))}
 
-            {/* Area toko — login lewat backend (JWT) */}
-            {/* key: isian & pesan error di-reset saat pindah antara login dan daftar */}
-            <Route path="/login" element={<GuestRoute><LoginPage key="login" /></GuestRoute>} />
-            <Route path="/daftar" element={<GuestRoute><LoginPage key="register" mode="register" /></GuestRoute>} />
-            <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
-            <Route path="/form" element={<ProtectedRoute><FormPage /></ProtectedRoute>} />
+              {/* Area toko — login lewat backend (JWT) */}
+              {/* key: isian & pesan error di-reset saat pindah antara login dan daftar */}
+              <Route path="/login" element={<GuestRoute><LoginPage key="login" /></GuestRoute>} />
+              <Route path="/daftar" element={<GuestRoute><LoginPage key="register" mode="register" /></GuestRoute>} />
+              <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+              <Route path="/form" element={<ProtectedRoute><FormPage /></ProtectedRoute>} />
 
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </HashRouter>
-      </DataProvider>
-    </AuthProvider>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </HashRouter>
+        </DataProvider>
+      </AuthProvider>
+    </MotionConfig>
   );
 }

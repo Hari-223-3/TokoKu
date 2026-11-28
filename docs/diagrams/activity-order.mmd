@@ -1,0 +1,17 @@
+flowchart TD
+  start((●)) --> browse[Client browses catalog]
+  browse --> pick[Open product detail]
+  pick --> instock{Stock > 0?}
+  instock -- No --> soldout[Button shows 'Stok habis'] --> browse
+  instock -- Yes --> form[Fill in quantity, courier, address]
+  form --> valid{Form valid?}
+  valid -- No --> ferr[Show field errors] --> form
+  valid -- Yes --> send[Send POST /api/orders]
+  send --> tx[Server starts one transaction:<br/>read price & stock from database]
+  tx --> enough{Enough stock for<br/>every item?}
+  enough -- No --> rollback[Cancel transaction,<br/>stock unchanged] --> e400[Show 'Stok tidak mencukupi' 400] --> form
+  enough -- Yes --> save[Compute total, order number,<br/>estimated arrival; save order + items;<br/>reduce stock]
+  save --> done[Show confirmation:<br/>order number, total, status Pending]
+  done --> admin[Admin updates status:<br/>Dibayar → Diproses → Dikirim → Selesai]
+  admin --> track[Client sees the new status in My Orders]
+  track --> stop((◉))

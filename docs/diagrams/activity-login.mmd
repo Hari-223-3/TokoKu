@@ -1,0 +1,20 @@
+flowchart TD
+  start((●)) --> open[Open app / web]
+  open --> choice{Has an account?}
+  choice -- No --> reg[Fill in name, username, password]
+  reg --> vreg{Input valid?<br/>username ≥ 3 chars,<br/>password ≥ 6 chars}
+  vreg -- No --> eregform[Show field errors] --> reg
+  vreg -- Yes --> sreg[Server: is username taken?]
+  sreg --> taken{Taken?}
+  taken -- Yes --> e409[Show 'Username sudah dipakai' 409] --> reg
+  taken -- No --> create[Server: hash password with bcrypt,<br/>save user as client] --> token
+  choice -- Yes --> login[Enter username + password]
+  login --> check[Server: compare with bcrypt hash]
+  check --> ok{Correct?}
+  ok -- No --> e401[Show 'Username atau password salah' 401] --> login
+  ok -- Yes --> token[Server returns JWT, valid 1 day]
+  token --> role{Role?}
+  role -- administrator --> admin[Web: admin dashboard<br/>Mobile: refused, use the web]
+  role -- client --> home[Catalog / client dashboard]
+  admin --> stop((◉))
+  home --> stop

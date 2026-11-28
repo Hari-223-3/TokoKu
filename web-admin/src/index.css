@@ -29,7 +29,9 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* ---------- Motion ringan (bagian 14.6) ---------- */
+/* ---------- Motion ringan (bagian 14.6) ----------
+   Animasi besar ada di JS: Lenis (smooth scroll), GSAP (hero, reveal, parallax), Motion (modal, drawer, katalog).
+   Yang tersisa di sini hanya animasi kecil yang cukup dengan CSS. */
 @keyframes tk-fade-up {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
@@ -42,26 +44,12 @@ body {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(8px); }
 }
-@keyframes tk-slide-in {
-  from { transform: translateX(-24px); opacity: 0; }
-  to { transform: translateX(0); opacity: 1; }
-}
 @keyframes tk-soft-pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.6; }
 }
 
-/* Hero storefront: produk "mengambang" di sekitar wordmark */
-@keyframes tk-bob-a { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-14px) rotate(-1deg); } }
-@keyframes tk-bob-b { 0%, 100% { transform: translateY(0) rotate(3deg); } 50% { transform: translateY(12px) rotate(6deg); } }
-@keyframes tk-bob-c { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-9px) rotate(2deg); } }
-@keyframes tk-bob-d { 0%, 100% { transform: translateY(0) rotate(2deg); } 50% { transform: translateY(10px) rotate(-2deg); } }
-@keyframes tk-word-in { from { opacity: 0; letter-spacing: 0.3em; } to { opacity: 1; letter-spacing: -0.02em; } }
-.tk-bob-a { animation: tk-bob-a 6.5s ease-in-out infinite; }
-.tk-bob-b { animation: tk-bob-b 7.5s ease-in-out infinite; }
-.tk-bob-c { animation: tk-bob-c 5.5s ease-in-out infinite; }
-.tk-bob-d { animation: tk-bob-d 8s ease-in-out infinite; }
-.tk-word { animation: tk-word-in 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+/* Hero storefront: gerak mengambang, intro & parallax-nya dikerjakan GSAP (HomePage.jsx) */
 .tk-float-card { transition: box-shadow 0.2s ease; }
 .tk-float-card:hover { box-shadow: 0 22px 40px rgba(21, 19, 15, 0.22); }
 
@@ -74,7 +62,6 @@ body {
 .tk-fade-up { animation: tk-fade-up 0.35s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
 .tk-blob-a { animation: tk-float 7s ease-in-out infinite; }
 .tk-blob-b { animation: tk-float-2 5.5s ease-in-out infinite; }
-.tk-drawer { animation: tk-slide-in 0.3s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
 .tk-pulse { animation: tk-soft-pulse 1.8s ease-in-out infinite; }
 
 .tk-lift { transition: transform 0.15s ease, box-shadow 0.15s ease; }

@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { COMPANY } from "../data/company";
 import { smoothScrollToId } from "../utils/scroll";
 import Icon from "./Icon";
+import { CountUp } from "./Reveal";
 
 const WRAP = "mx-auto max-w-[1280px] px-4 sm:px-8";
 const SECTION_TITLE = "font-display text-[26px] font-bold text-ink";
@@ -19,10 +20,11 @@ export default function AboutSection() {
   }
 
   return (
-    <section id="about" className="scroll-mt-[72px] border-t border-border-soft">
+    // overflow-x-clip: elemen yang sedang meluncur masuk dari samping tidak membuat halaman bisa digeser horizontal
+    <section id="about" className="scroll-mt-[72px] overflow-x-clip border-t border-border-soft">
       {/* Hero */}
       <div className={`${WRAP} flex flex-col gap-10 pt-12 pb-14 lg:flex-row lg:items-center lg:gap-14 lg:pt-[72px]`}>
-        <div className="flex-1">
+        <div data-reveal="left" className="flex-1">
           <span className="mb-5 inline-block rounded-full border border-border px-3 py-1.5 text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
             {COMPANY.established}
           </span>
@@ -46,7 +48,7 @@ export default function AboutSection() {
             </button>
           </div>
         </div>
-        <div className="relative h-[300px] w-full shrink-0 sm:h-[420px] lg:flex-1">
+        <div data-reveal="right" className="relative h-[300px] w-full shrink-0 sm:h-[420px] lg:flex-1">
           <div className="absolute inset-0 overflow-hidden rounded-[28px] bg-[linear-gradient(155deg,#ECE5D8,#DDD6C7)]">
             <img src={COMPANY.heroImage} alt={COMPANY.heroCaption} className="h-full w-full object-cover" />
           </div>
@@ -70,11 +72,11 @@ export default function AboutSection() {
 
       {/* Visi & Misi */}
       <div className={`${WRAP} grid gap-5 pb-14 md:grid-cols-2`}>
-        <div className="rounded-card bg-ink p-8">
+        <div data-reveal className="rounded-card bg-ink p-8">
           <div className="mb-3 text-[11px] font-bold tracking-[0.1em] text-coral uppercase">Visi</div>
           <p className="font-display text-[21px] leading-[1.4] font-bold text-ivory">{COMPANY.vision}</p>
         </div>
-        <div className="rounded-card border border-border-soft bg-white p-8">
+        <div data-reveal className="rounded-card border border-border-soft bg-white p-8">
           <div className="mb-3 text-[11px] font-bold tracking-[0.1em] text-muted uppercase">Misi</div>
           <ul className="list-disc space-y-1.5 pl-[18px] text-[15px] leading-[1.7] text-ink">
             {COMPANY.missions.map((m) => (
@@ -88,8 +90,8 @@ export default function AboutSection() {
       <div className="border-y border-border-soft bg-ivory-alt">
         <div className={`${WRAP} grid grid-cols-2 gap-y-6 py-10 md:grid-cols-4`}>
           {COMPANY.stats.map((s, i) => (
-            <div key={s.label} className={`text-center ${i > 0 ? "md:border-l md:border-border" : ""}`}>
-              <div className="font-display text-[36px] font-extrabold text-ink">{s.value}</div>
+            <div key={s.label} data-reveal className={`text-center ${i > 0 ? "md:border-l md:border-border" : ""}`}>
+              <CountUp value={s.value} className="block font-display text-[36px] font-extrabold text-ink tabular-nums" />
               <div className="mt-1 text-[12.5px] text-muted">{s.label}</div>
             </div>
           ))}
@@ -98,15 +100,17 @@ export default function AboutSection() {
 
       {/* Nilai perusahaan */}
       <div className={`${WRAP} pt-16`}>
-        <h3 className={`${SECTION_TITLE} mb-7`}>Yang kami pegang teguh</h3>
+        <h3 data-reveal className={`${SECTION_TITLE} mb-7`}>Yang kami pegang teguh</h3>
         <div className="grid gap-[18px] md:grid-cols-3">
           {COMPANY.values.map((v) => (
-            <div key={v.title} className="tk-lift rounded-[18px] border border-border-soft bg-white p-[26px]">
-              <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-ivory-alt text-coral">
-                <Icon name={v.icon} size={19} />
-              </span>
-              <div className="mb-1.5 text-[15.5px] font-bold text-ink">{v.title}</div>
-              <p className="text-[13.5px] leading-relaxed text-muted">{v.text}</p>
+            <div key={v.title} data-reveal className="flex">
+              <div className="tk-lift flex-1 rounded-[18px] border border-border-soft bg-white p-[26px]">
+                <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-ivory-alt text-coral">
+                  <Icon name={v.icon} size={19} />
+                </span>
+                <div className="mb-1.5 text-[15.5px] font-bold text-ink">{v.title}</div>
+                <p className="text-[13.5px] leading-relaxed text-muted">{v.text}</p>
+              </div>
             </div>
           ))}
         </div>
@@ -114,7 +118,7 @@ export default function AboutSection() {
 
       {/* Kontak */}
       <div id="kontak" className={`${WRAP} scroll-mt-20 py-16`}>
-        <div className="grid gap-10 rounded-3xl bg-ink p-8 sm:p-11 md:grid-cols-2 md:items-center">
+        <div data-reveal="scale" className="grid gap-10 rounded-3xl bg-ink p-8 sm:p-11 md:grid-cols-2 md:items-center">
           <div>
             <h3 className="mb-3.5 font-display text-[26px] font-bold text-ivory">Contact Us!</h3>
             <p className="text-sm leading-[1.7] text-ivory/65">{COMPANY.contact.intro}</p>

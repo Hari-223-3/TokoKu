@@ -1,0 +1,18 @@
+flowchart LR
+  subgraph clients[" "]
+    direction TB
+    web["<b>Web App</b><br/>React + Vite<br/>GitHub Pages<br/>Visitor, Client, Admin"]
+    mobile["<b>Mobile App</b><br/>React Native + Expo<br/>Expo Go<br/>Client"]
+  end
+  api["<b>Backend API</b><br/>Express (Node.js)<br/>port 3000 · 14 endpoints<br/>JWT auth · bcrypt"]
+  db[("<b>SQLite</b><br/>tokoku.db<br/>users · products<br/>orders · order_items")]
+  ai["<b>OpenRouter API</b><br/>free models<br/>AI shopping assistant"]
+  web -- "HTTPS · REST/JSON<br/>Bearer JWT" --> api
+  mobile -- "HTTPS · REST/JSON<br/>Bearer JWT" --> api
+  api -- "SQL" --> db
+  api -- "HTTPS · API key<br/>(backend only)" --> ai
+  classDef new fill:#E1EAE5,stroke:#2F5D50,color:#15130F
+  classDef ext fill:#F5E6D3,stroke:#7A5B1E,color:#15130F
+  class mobile new
+  class ai ext
+  style clients fill:none,stroke:none
