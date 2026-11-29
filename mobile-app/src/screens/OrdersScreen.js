@@ -2,9 +2,10 @@ import { useFocusEffect } from "@react-navigation/native";
 import { useCallback, useState } from "react";
 import { FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { api } from "../api/client";
+import CancelOrderSection, { CancelledBadge } from "../components/CancelOrderSection";
 import { EmptyState, ErrorBox, LoadingView } from "../components/Feedback";
 import StatusBadge from "../components/StatusBadge";
-import { ORDER_STATUSES } from "../constants";
+import { CANCELLED_STATUS, ORDER_STATUSES } from "../constants";
 import { colors, radius } from "../theme";
 import { formatDate, formatRupiah } from "../utils/format";
 
@@ -30,6 +31,13 @@ export default function OrdersScreen() {
     }, [load])
   );
 
+  // Batalkan / ajukan pembatalan. Server mengembalikan pesanan terbaru, jadi cukup ganti kartu itu.
+  // Error dilempar lagi supaya pesannya tampil di dialog CancelOrderSection.
+  const cancelOrder = useCallback(async (orderId, reason) => {
+    const updated = await api(`/orders/${orderId}/cancel`, { method: "PATCH", body: { reason } });
+    setOrders((list) => list.map((o) => (o.id === updated.id ? updated : o)));
+  }, []);
+
   async function refresh() {
     setRefreshing(true);
     await load();
@@ -48,7 +56,7 @@ export default function OrdersScreen() {
           <EmptyState icon="receipt-outline" title="Belum ada pesanan" text="Pesanan yang kamu buat akan muncul di sini." />
         ) : null
       }
-      renderItem={({ item }) => <OrderCard order={item} />}
+      renderItem={({ item }) => <OrderCard order={item} onCancel={cancelOrder} />}
       contentContainerStyle={styles.list}
       style={styles.screen}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.coral} />}
@@ -56,7 +64,8 @@ export default function OrdersScreen() {
   );
 }
 
-function OrderCard({ order }) {
+function OrderCard({ order, onCancel }) {
+  const cancelled = order.status === CANCELLED_STATUS;
   const step = ORDER_STATUSES.indexOf(order.status);
   return (
     <View style={styles.card}>
@@ -65,15 +74,17 @@ function OrderCard({ order }) {
           <Text style={styles.number}>{order.orderNumber}</Text>
           <Text style={styles.muted}>Dipesan {formatDate(order.createdAt)}</Text>
         </View>
-        <StatusBadge status={order.status} />
+        {cancelled ? <CancelledBadge /> : <StatusBadge status={order.status} />}
       </View>
 
-      {/* Progres status: Pending -> Dibayar -> Diproses -> Dikirim -> Selesai */}
-      <View style={styles.progress} accessibilityLabel={`Status ${step + 1} dari ${ORDER_STATUSES.length}: ${order.status}`}>
-        {ORDER_STATUSES.map((s, i) => (
-          <View key={s} style={[styles.segment, i <= step && styles.segmentDone]} />
-        ))}
-      </View>
+      {/* Progres status: Pending -> Dibayar -> Diproses -> Dikirim -> Selesai (disembunyikan jika dibatalkan) */}
+      {!cancelled && (
+        <View style={styles.progress} accessibilityLabel={`Status ${step + 1} dari ${ORDER_STATUSES.length}: ${order.status}`}>
+          {ORDER_STATUSES.map((s, i) => (
+            <View key={s} style={[styles.segment, i <= step && styles.segmentDone]} />
+          ))}
+        </View>
+      )}
 
       {order.items.map((item) => (
         <View key={item.productId} style={styles.itemRow}>
@@ -86,10 +97,13 @@ function OrderCard({ order }) {
 
       <View style={styles.footer}>
         <Text style={styles.muted}>
-          {order.shippingMethod} · tiba {formatDate(order.estimatedArrival)}
+          {order.shippingMethod}
+          {cancelled ? "" : ` · tiba ${formatDate(order.estimatedArrival)}`}
         </Text>
         <Text style={styles.total}>{formatRupiah(order.totalAmount)}</Text>
       </View>
+
+      <CancelOrderSection order={order} onCancel={onCancel} />
     </View>
   );
 }

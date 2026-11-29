@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useData } from "../context/DataContext";
-import { ORDER_STATUSES } from "../data/orders";
+import { CANCELLED_STATUS, ORDER_STATUSES } from "../data/orders";
 import { addDays, formatDate, formatRupiah, toIsoDate } from "../utils/format";
 import EmptyState from "./EmptyState";
 import ProductThumb from "./ProductThumb";
@@ -9,7 +9,7 @@ import SectionCard from "./SectionCard";
 // ---------------------------------------------------------------------------
 // Halaman Statistik Penjualan (Administrator). Semua angka dihitung di browser dari
 // daftar pesanan yang dimuat DataContext dari backend (GET /api/orders).
-// Pendapatan = pesanan yang sudah dibayar (status selain "Pending").
+// Pendapatan = pesanan yang sudah dibayar (status selain "Pending" dan "Dibatalkan").
 // ---------------------------------------------------------------------------
 
 const PERIODS = [
@@ -28,7 +28,7 @@ const STATUS_COLORS = {
   Selesai: "#1F4A3E",
 };
 
-const isPaid = (order) => order.status !== "Pending";
+const isPaid = (order) => order.status !== "Pending" && order.status !== CANCELLED_STATUS;
 const sumRevenue = (orders) => orders.filter(isPaid).reduce((sum, o) => sum + o.totalAmount, 0);
 
 // Rp1,2 jt / Rp500 rb — untuk label sumbu yang ringkas
