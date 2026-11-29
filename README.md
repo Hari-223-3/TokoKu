@@ -241,7 +241,7 @@ Relationships: one user has many orders, one order has many order items, and one
 | `#/dashboard?view=statistik` | Store | Admin: Sales Statistics — period filter, KPIs, daily revenue chart, revenue by category, order status, best sellers |
 | `#/form` | Store | Admin: add/edit product (`?id=`). Client: create an order (`?productId=`) |
 
-The company profile content lives in `web-admin/src/data/company.js`. Store logo: `web-admin/public/images/logo-mark.png` (the emblem cropped from `web-admin/Logo TokoKu.jpg`), used through the `src/components/Logo.jsx` component; the favicon is `web-admin/public/favicon.png`. Product photos are in `web-admin/public/images/products/`, with their sources and licenses in `CREDITS.md`. The demo data (products, orders, users) lives in `backend/data/seedData.js`.
+The company profile content lives in `web-admin/src/data/company.js`. Store logo: `web-admin/public/images/logo-mark.png` (the emblem cropped from `docs/brand/logo-tokoku.jpg`), used through the `src/components/Logo.jsx` component; the favicon is `web-admin/public/favicon.png`. Product photos are in `web-admin/public/images/products/`, with their sources and licenses in `CREDITS.md`. The demo data (products, orders, users) lives in `backend/data/seedData.js`.
 
 ## Screens (mobile app)
 

@@ -1,7 +1,7 @@
 // Isi company profile hardcoded — ganti di sini tanpa perlu mengubah komponen
 export const COMPANY = {
   name: "TokoKu",
-  // Lambang logo (dipotong dari "Logo TokoKu.jpg"); dipakai di navbar, footer, login & favicon
+  // Lambang logo (dipotong dari docs/brand/logo-tokoku.jpg); dipakai di navbar, footer, login & favicon
   logo: "images/logo-mark.png",
   established: "Est. 2026 · Jakarta",
   headline: "Dibuat di studio kami, dipakai setiap hari.",

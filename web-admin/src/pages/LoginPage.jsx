@@ -6,12 +6,6 @@ import { Spinner } from "../components/LoadingSpinner";
 import Icon from "../components/Icon";
 import Logo from "../components/Logo";
 
-const DEMO_ACCOUNTS = [
-  { username: "admin", password: "admin123", label: "Administrator" },
-  { username: "budi", password: "budi123", label: "Client" },
-  { username: "sinta", password: "sinta123", label: "Client" },
-];
-
 // Aturan sama dengan POST /api/auth/register di backend
 function validateRegister({ name, username, password }) {
   const errors = {};
@@ -65,20 +59,12 @@ export default function LoginPage({ mode = "login" }) {
     }
   }
 
-  function fillDemo(account) {
-    setUsername(account.username);
-    setPassword(account.password);
-    setFieldErrors({});
-    setError("");
-  }
-
   return (
     <div className="flex min-h-screen flex-col bg-ivory lg:flex-row">
       {/* Hero gelap dengan gradient blob */}
       <div className="relative h-[300px] shrink-0 overflow-hidden bg-ink lg:h-auto lg:flex-1">
-        <div className="tk-blob-a absolute -top-10 -right-8 h-40 w-40 rounded-full bg-[radial-gradient(circle_at_30%_30%,#FF4E32,#B23018)] opacity-90 lg:h-72 lg:w-72" />
-        <div className="tk-blob-b absolute -bottom-16 -left-12 h-52 w-52 rounded-full bg-[radial-gradient(circle_at_60%_40%,#2F5D50,#15130F_70%)] opacity-85 lg:h-96 lg:w-96" />
-        <div className="absolute inset-0 bg-[repeating-linear-gradient(115deg,rgba(255,255,255,0.05)_0px,rgba(255,255,255,0.05)_1px,transparent_1px,transparent_26px)]" />
+        <div className="tk-blob-a absolute -top-24 -right-24 h-72 w-72 rounded-full bg-[#E8472C] opacity-80 blur-[90px] lg:-top-40 lg:-right-40 lg:h-[560px] lg:w-[560px]" />
+        <div className="tk-blob-b absolute -bottom-32 -left-32 h-80 w-80 rounded-full bg-[#2F7A63] opacity-60 blur-[100px] lg:-bottom-48 lg:-left-48 lg:h-[640px] lg:w-[640px]" />
 
         <div className="relative flex h-full flex-col justify-between px-6 pt-7 pb-12 lg:p-14">
           <div className="flex items-center justify-between">
@@ -191,32 +177,9 @@ export default function LoginPage({ mode = "login" }) {
           <p className="mt-4 text-center text-[13px] text-muted">
             {isRegister ? "Sudah punya akun? " : "Belum punya akun? "}
             <Link to={isRegister ? "/login" : "/daftar"} state={location.state} className="font-bold text-coral hover:underline">
-              {isRegister ? "Masuk" : "Daftar sebagai pelanggan"}
+              {isRegister ? "Masuk" : "Daftar"}
             </Link>
           </p>
-
-          {!isRegister && (
-            <>
-              <div className="my-5 flex items-center gap-2.5">
-                <div className="h-px flex-1 bg-border" />
-                <span className="text-xs text-muted">akun demo</span>
-                <div className="h-px flex-1 bg-border" />
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {DEMO_ACCOUNTS.map((acc) => (
-                  <button
-                    key={acc.username}
-                    type="button"
-                    onClick={() => fillDemo(acc)}
-                    className="flex-1 rounded-full border-[1.5px] border-border bg-white px-3 py-2 text-xs font-semibold text-ink transition hover:border-ink hover:bg-ivory-alt"
-                  >
-                    {acc.username}
-                    <span className="block text-[10px] font-medium text-muted">{acc.label}</span>
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
 
           <div className="mt-7 flex justify-center gap-5 text-[13px] font-semibold text-muted">
             <Link to="/" className="hover:text-ink hover:underline">
