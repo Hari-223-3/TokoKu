@@ -2,9 +2,9 @@
 
 Company profile and price catalog for the fashion brand **TokoKu**, with real login and online ordering backed by a REST API and database.
 
-The public site is a single scrolling page: Home (storefront) → Catalog → About Us, no login required. Through the **Masuk** (Log in) button, clients can register, log in, order products and track their orders, and administrators manage products, orders and sales statistics.
+The public site is a single scrolling page: Home (storefront) → Catalog → About Us, no login required. Through the **Masuk** (Log in) button, clients can register, log in, order products, track their orders and cancel them, and administrators manage products, orders, cancellation requests and sales statistics.
 
-The mobile app is for clients: browse the catalog, order, track order status, and ask the **AI shopping assistant**, which picks matching products from the catalog (free AI models through the OpenRouter API, called only from the backend).
+The mobile app is for clients: browse the catalog, order, track or cancel orders, and ask the **AI shopping assistant**, which picks matching products from the catalog (free AI models through the OpenRouter API, called only from the backend, with a built-in keyword search as a fallback when no model is available).
 
 | Part | Folder | Stack |
 |---|---|---|
@@ -14,12 +14,12 @@ The mobile app is for clients: browse the catalog, order, track order status, an
 
 ## Team
 
-| Name | Role |
-|---|---|
-| Bill Gates Padma Thang | |
-| Hari Nyo | |
-| Jonathan Elbert Tjandra | |
-| Villbert Wizley | |
+| Name | Role | Main contributions |
+|---|---|---|
+| Bill Gates Padma Thang | Frontend & mobile developer | Web app setup (Vite + React + Tailwind), UI and animations (GSAP, Motion, Lenis), mobile app (Expo), AI assistant through OpenRouter, cancel-order UI, backend deployment on Railway |
+| Hari Nyo | Project lead & backend developer | Backend setup (Express + SQLite) and database schema, connecting the web app to the API, deployment to GitHub Pages, README, reviewing and merging pull requests |
+| Jonathan Elbert Tjandra | Backend developer (orders) | Order endpoint with stock transaction, admin order-status changes, order cancellation feature (database migration, API, web and mobile components) |
+| Villbert Wizley | Backend developer (auth & AI) | Register/login with bcrypt + JWT and the register page, product CRUD endpoints, seed data, keyword-search fallback for the AI assistant |
 
 ## Links
 
@@ -46,7 +46,7 @@ npm run dev                   # starts the API with auto-restart (use `npm start
 
 Check that it runs: open http://localhost:3000/api/health. It should show `{"status":"ok", ...}`.
 
-**AI shopping assistant (optional):** create an API key at [openrouter.ai/keys](https://openrouter.ai/keys), put it in `OPENROUTER_API_KEY` in `backend/.env`, then restart the backend (nodemon does not watch `.env`). By default the backend uses free models (`:free`); a free-tier OpenRouter account allows 50 free-model requests per day, and free models are sometimes busy, so the backend tries the next model in the list when one fails. Without a key everything else works and the assistant answers *"Fitur asisten AI belum diaktifkan di server"*. The key stays in the backend only; never put it in the web or mobile `.env`, because those values are bundled into the app where anyone can read them.
+**AI shopping assistant (optional):** create an API key at [openrouter.ai/keys](https://openrouter.ai/keys), put it in `OPENROUTER_API_KEY` in `backend/.env`, then restart the backend (nodemon does not watch `.env`). By default the backend uses free models (`:free`); a free-tier OpenRouter account allows 50 free-model requests per day, and free models are sometimes busy, so the backend tries the next model in the list when one fails. Without a key, or when every model fails, the assistant falls back to a keyword search over the catalog (`backend/utils/keywordSearch.js`, no outside service) and says so in its reply. The key stays in the backend only; never put it in the web or mobile `.env`, because those values are bundled into the app where anyone can read them.
 
 **Quick check of the whole flow:** with the backend running, `npm run smoke` registers a test client, places an order, changes its status as admin and checks stock, access rules (401/403) and the AI endpoint. It adds one test account and order, so run `npm run seed` afterwards to get the clean demo data back.
 
@@ -156,7 +156,7 @@ Created by `npm run seed`. New client accounts can also be made on the **Daftar*
 
 ## API endpoints
 
-Base URL: `https://tokoku-production-bb1ecf67.up.railway.app/api` (deployed) or `http://localhost:3000/api` (local). Requests and responses are JSON with camelCase fields. Protected routes need the header `Authorization: Bearer <token>`. Errors always look like `{ "message": "..." }` (in Indonesian) with a 400, 401, 403, 404, 409, 429 or 503 status.
+Base URL: `https://tokoku-production-bb1ecf67.up.railway.app/api` (deployed) or `http://localhost:3000/api` (local). Requests and responses are JSON with camelCase fields. Protected routes need the header `Authorization: Bearer <token>`. Errors always look like `{ "message": "..." }` (in Indonesian) with a 400, 401, 403, 404, 409 or 429 status.
 
 | Method | Endpoint | Auth | Request body | Response |
 |---|---|---|---|---|
@@ -172,14 +172,30 @@ Base URL: `https://tokoku-production-bb1ecf67.up.railway.app/api` (deployed) or 
 | `GET` | `/orders` | Admin | – | All orders with their items, newest first |
 | `GET` | `/orders/mine` | Client | – | The logged-in client's orders |
 | `POST` | `/orders` | Client | `{ items: [{ productId, qty }], shippingMethod, shippingAddress, notes? }` | `201` the new order. The server looks up prices, computes the total, order number and estimated arrival, and reduces stock in one transaction. Insufficient stock → `400` |
-| `PATCH` | `/orders/:id/status` | Admin | `{ status }` (`Pending`, `Dibayar`, `Diproses`, `Dikirim`, `Selesai`) | the updated order |
+| `PATCH` | `/orders/:id/status` | Admin | `{ status }` (`Pending`, `Dibayar`, `Diproses`, `Dikirim`, `Selesai`) | the updated order. `409` if the order is cancelled or has a pending cancellation request |
+| `PATCH` | `/orders/:id/cancel` | Client | `{ reason? }` (max 200 characters) | the updated order. A `Pending` order is cancelled right away; a `Dibayar` / `Diproses` order gets a cancellation request for the admin. See below |
+| `PATCH` | `/orders/:id/cancel/approve` | Admin | – | the updated order, now `Dibatalkan`, with its stock returned |
+| `PATCH` | `/orders/:id/cancel/reject` | Admin | – | the updated order, unchanged status, `cancelRequest = "rejected"` |
 | `POST` | `/ai/recommend` | Client | `{ query }` (max 300 characters, e.g. `"outfit kondangan, budget 500 ribu"`) | `{ reply, recommendations: [{ product, reason }] }`, at most 3 products. See below |
 
 Tokens expire after 1 day. Passwords are stored only as bcrypt hashes.
 
+Every order in a response also carries `cancelRequest` (`none`, `requested` or `rejected`), `cancelReason`, `canCancel` (whether the **Batalkan Pesanan** button should show) and `cancelNeedsApproval` (whether cancelling only sends a request). The web and mobile apps read these fields instead of copying the rules.
+
+**How order cancellation works:**
+
+| Order status | What happens when the client cancels |
+|---|---|
+| `Pending` (not paid yet) | Cancelled right away: status becomes `Dibatalkan` and the stock goes back |
+| `Dibayar`, `Diproses` | Only a request is sent. The admin approves it (status `Dibatalkan`, stock goes back) or rejects it (the order continues, and the client may ask again) |
+| `Dikirim`, `Selesai`, `Dibatalkan` | Not possible anymore (`409`), because the order is already with the courier or finished |
+
+While a request is waiting, the admin cannot change that order's status, so an order is never shipped after the client asked to cancel it. `Dibatalkan` is not in the admin's status dropdown: it is only reached through the cancellation flow, which keeps the stock correct. Cancelled orders are left out of revenue and best-seller numbers. The rules live in `backend/db.js` (`CANCELLABLE_STATUSES`, `DIRECT_CANCEL_STATUSES`).
+
 **How `/ai/recommend` works:**
 
 1. The backend sends the active, in-stock products (name, category, price, description, but no customer data) and the client's question to OpenRouter's OpenAI-compatible `POST /chat/completions`. The models in `OPENROUTER_MODEL` are tried in order: if one is busy (429), fails, or returns an empty / non-JSON answer, the next one is tried, all within 45 seconds in total. See the model list at https://openrouter.ai/models.
+   If no model gives a usable answer, or `OPENROUTER_API_KEY` is not set, the backend answers with a keyword search instead: it matches words from the question (plus simple synonyms such as *kondangan* → dress, blouse, formal) against product names, categories and descriptions, respects a budget like *"500 ribu"*, and returns up to 3 products in the same response shape.
 2. The prompt asks for JSON only, in the shape `{ reply, recommendations: [{ productId, reason }] }`. The backend also accepts JSON wrapped in a code block or preceded by `<think>` text.
 3. Every `productId` is checked against the database. Unknown, inactive and sold-out products are dropped, so the AI cannot recommend a product that does not exist.
 4. If the model's content filter blocks the question, the endpoint answers `400` with a request to rephrase it. The call times out after 30 seconds.
@@ -189,8 +205,9 @@ Possible errors:
 | Status | When |
 |---|---|
 | `400` | Empty or too-long question |
-| `429` | More than 10 questions per 10 minutes per user, or every model in the list is busy / the OpenRouter daily quota is used up |
-| `503` | No `OPENROUTER_API_KEY` is set, or every model failed (wrong token, timeout, invalid answer). The real error goes to the server log only |
+| `429` | More than 10 questions per 10 minutes per user |
+
+A missing API key, busy models, a used-up daily quota or a failed model no longer return an error: the keyword-search fallback answers instead, and the real error goes to the server log only.
 
 ## Database tables
 
@@ -214,10 +231,12 @@ SQLite file `backend/tokoku.db`, or the path in `DB_PATH` (not committed; create
 | | `order_number` | TEXT | UNIQUE, format `INV-YYYYMMDD-XXX` |
 | | `customer_id` | INTEGER | FOREIGN KEY → `users.id` |
 | | `total_amount` | INTEGER | computed by the server |
-| | `status` | TEXT | `Pending`, `Dibayar`, `Diproses`, `Dikirim`, `Selesai` |
+| | `status` | TEXT | `Pending`, `Dibayar`, `Diproses`, `Dikirim`, `Selesai`, `Dibatalkan` |
 | | `shipping_method` | TEXT | `JNE Reguler`, `JNE Express`, `J&T`, `SiCepat` |
 | | `shipping_address`, `notes` | TEXT | |
 | | `estimated_arrival`, `created_at` | TEXT | `YYYY-MM-DD` |
+| | `cancel_request` | TEXT | `none`, `requested` or `rejected` (default `none`) |
+| | `cancel_reason` | TEXT | client's reason for cancelling, max 200 characters (optional) |
 | `order_items` | `id` | INTEGER | PRIMARY KEY, auto-increment |
 | | `order_id` | INTEGER | FOREIGN KEY → `orders.id`, ON DELETE CASCADE |
 | | `product_id` | INTEGER | FOREIGN KEY → `products.id` |
@@ -227,6 +246,8 @@ SQLite file `backend/tokoku.db`, or the path in `DB_PATH` (not committed; create
 
 Relationships: one user has many orders, one order has many order items, and one product appears in many order items. `product_name` and `price_at_purchase` are copied into `order_items` on purpose, so order history does not change when a product is later renamed or repriced.
 
+An older database (for example the one on the Railway volume) is upgraded automatically when the server starts: if the `orders` table does not have `Dibatalkan` or the `cancel_*` columns yet, `backend/db.js` rebuilds it once and copies every order over. No data is lost and `npm run seed` is not needed.
+
 ## Pages (web app)
 
 | Route | Area | Content |
@@ -234,11 +255,11 @@ Relationships: one user has many orders, one order has many order items, and one
 | `#/` | Public | **Single scrolling page:** storefront Home → Catalog → About Us |
 | `#/about` | Public | Same page, automatically scrolls to the About Us (company profile) section |
 | `#/katalog` | Public | Same page, automatically scrolls to the Catalog section (`?kategori=` / `?q=` to filter). The **Pesan** (Order) button → login → order form |
-| `#/login` | Store | Login with loading & error states |
+| `#/login` | Store | Login with loading & error states (the demo account shortcut buttons were removed, see [Demo accounts](#demo-accounts)) |
 | `#/daftar` | Store | Register a new client account |
 | `#/dashboard` | Store | Admin: overview, orders, best sellers, products. Client: overview, my orders, catalog |
-| `#/dashboard?view=pesanan` | Store | Admin: all orders, with a dropdown to change each order's status. Client: my orders |
-| `#/dashboard?view=statistik` | Store | Admin: Sales Statistics — period filter, KPIs, daily revenue chart, revenue by category, order status, best sellers |
+| `#/dashboard?view=pesanan` | Store | Admin: all orders, with a dropdown to change each order's status, a **Minta Dibatalkan** tab, and buttons to approve or reject cancellation requests. Client: my orders, with a **Batalkan Pesanan** button |
+| `#/dashboard?view=statistik` | Store | Admin: Sales Statistics: period filter, KPIs, daily revenue chart, revenue by category, order status, best sellers (cancelled orders not counted) |
 | `#/form` | Store | Admin: add/edit product (`?id=`). Client: create an order (`?productId=`) |
 
 The company profile content lives in `web-admin/src/data/company.js`. Store logo: `web-admin/public/images/logo-mark.png` (the emblem cropped from `docs/brand/logo-tokoku.jpg`), used through the `src/components/Logo.jsx` component; the favicon is `web-admin/public/favicon.png`. Product photos are in `web-admin/public/images/products/`, with their sources and licenses in `CREDITS.md`. The demo data (products, orders, users) lives in `backend/data/seedData.js`.
@@ -255,6 +276,7 @@ Clients only. After login there is a bottom tab bar with four tabs; product deta
 | Create order | `OrderFormScreen.js` | `POST /orders` (the address is prefilled from the last order) |
 | AI assistant | `AssistantScreen.js` | `POST /ai/recommend` |
 | My orders + status progress | `OrdersScreen.js` | `GET /orders/mine` (reloaded each time the tab opens) |
+| Cancel order (inside each order card) | `../components/CancelOrderSection.js` | `PATCH /orders/:id/cancel` |
 | Account / log out | `AccountScreen.js` | – |
 
 The token is stored encrypted on the phone with `expo-secure-store`. When the server rejects it (expired after 1 day), the app logs out and asks to log in again.
