@@ -12,7 +12,7 @@
 | Members | Bill Gates Padma Thang (01881250023), Jonathan Elbert Tjandra (01881250017), Hari Nyo (01881250015), Villbert Wizley (01881250035) |
 | GitHub repository | https://github.com/Hari-223-3/TokoKu |
 | Web app (GitHub Pages) | https://hari-223-3.github.io/TokoKu/ |
-| Backend API | _to be added after deployment (Week 13)_ |
+| Backend API (Railway) | https://tokoku-production-bb1ecf67.up.railway.app/api |
 | Mobile app | Expo Go (demo on phone) |
 | Last updated | _date of submission_ |
 
@@ -65,8 +65,8 @@ TokoKu is an online store for a fashion brand. Customers use the mobile app (or 
 |---|---|---|---|
 | Web app | React + Vite + React Router + Tailwind, hosted on GitHub Pages | Visitor, Client, Administrator | Backend, over HTTPS (REST/JSON, JWT in the `Authorization` header) |
 | Mobile app | React Native + Expo SDK 58 + React Navigation, run in Expo Go | Client | Backend, over HTTPS (REST/JSON, JWT stored with `expo-secure-store`) |
-| Backend API | Node.js + Express, port 3000, 14 endpoints | – | SQLite database; OpenRouter API for the AI assistant |
-| Database | SQLite file `tokoku.db` (better-sqlite3) | – | Read and written only by the backend |
+| Backend API | Node.js 22 + Express, hosted on Railway (port 3000 locally), 14 endpoints | – | SQLite database; OpenRouter API for the AI assistant |
+| Database | SQLite file `tokoku.db` (better-sqlite3), on a Railway volume at `/data` so data survives restarts | – | Read and written only by the backend |
 | AI service | OpenRouter API (OpenAI-compatible), free models tried in order (ERNIE 5.5 Flash, Particle-1, Ling 3.2 Flash) | – | Called only by the backend. The API key never reaches the web or mobile app |
 
 ---
@@ -133,7 +133,7 @@ Design decisions:
 
 ## Section 5 — API Endpoints
 
-Base URL: `http://localhost:3000/api` (deployed URL added in Week 13). Requests and responses are JSON. "Yes" in the Auth column means the request needs `Authorization: Bearer <JWT>`. The token comes from login or register and is valid for 1 day.
+Base URL: `https://tokoku-production-bb1ecf67.up.railway.app/api` (deployed on Railway) or `http://localhost:3000/api` (local). Requests and responses are JSON. "Yes" in the Auth column means the request needs `Authorization: Bearer <JWT>`. The token comes from login or register and is valid for 1 day.
 
 | Method | Endpoint | Auth required? | Request body | Response |
 |---|---|---|---|---|
@@ -260,9 +260,9 @@ Replace each line below with a screenshot of the running app (web: browser at `h
 | Connect web app to the backend | | Week 11 | Done |
 | Plan the AI feature (product recommendations with an AI API) | | Week 11 | Done |
 | Build mobile app screens (React Native + Expo) | | Week 12 | Done |
-| Connect mobile app to the backend | | Week 13 | Done with the local backend; switch to the deployed URL after the backend is deployed |
-| Deploy the backend | | Week 13 | In progress: the backend is ready to deploy (`DB_PATH`, `seed:if-empty`, steps in the README); waiting for the hosting platform from class |
-| Rebuild the web app with the deployed backend URL | | Week 13 | Not started (needs the backend URL) |
+| Connect mobile app to the backend | | Week 13 | Done: `mobile-app/.env.example` points to the Railway backend |
+| Deploy the backend | | Week 13 | Done on Railway (volume at `/data`, Node 22); `npm run smoke` passes on the live server |
+| Rebuild the web app with the deployed backend URL | | Week 13 | Done: `web-admin/.env.production` + `npm run deploy` |
 | Integrate the AI feature | | Week 14 | Done in code (backend + mobile); needs `OPENROUTER_API_KEY` on the server |
 | Final testing and demo prep | | Week 15 | In progress: the automated API test (`npm run smoke`) passes on the local backend; testing on a phone, screenshots for Section 7 and a backup demo video are still to do |
 | Client can cancel a pending order (UC-12) | | – | Not built: a *Should have* that was left out to finish the mobile app and AI feature first |

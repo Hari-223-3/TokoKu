@@ -25,14 +25,14 @@ The mobile app is for clients: browse the catalog, order, track order status, an
 
 - Repository: https://github.com/Hari-223-3/TokoKu
 - Website (GitHub Pages): https://hari-223-3.github.io/TokoKu/
-- Backend API: _not deployed yet (Week 13)_. See [Deploying the backend](#deploying-the-backend-week-13).
-- Mobile app: run with Expo Go, see [Mobile app](#3-mobile-app-expo-go).
+- Backend API (Railway): https://tokoku-production-bb1ecf67.up.railway.app/api (check: [`/api/health`](https://tokoku-production-bb1ecf67.up.railway.app/api/health)). See [Deploying the backend](#deploying-the-backend-railway).
+- Mobile app: run with Expo Go, see [Mobile app](#3-mobile-app-expo-go). `mobile-app/.env.example` already points to the deployed backend.
 
-> **Note:** the GitHub Pages site only contains the web app. It needs a deployed backend to load products and log in, and backend hosting is covered in **Week 13**. Until then, run the parts locally as shown below.
+> **Note:** the website on GitHub Pages and the mobile app both call the same backend on Railway, so an order placed on the phone shows up in the web admin dashboard.
 
 ## Running locally
 
-Requirements: [Node.js](https://nodejs.org/) 20 or newer. The commands below are for **Windows PowerShell**, run from the repository root.
+Requirements: [Node.js](https://nodejs.org/) 22 or newer (the deployed backend runs on Node 22). The commands below are for **Windows PowerShell**, run from the repository root.
 
 ### 1. Backend (http://localhost:3000/api)
 
@@ -77,7 +77,7 @@ npx expo start        # shows a QR code
 
 Scan the QR code with Expo Go (Android) or the Camera app (iPhone). Log in with a client account, e.g. `budi` / `budi123`. Admin accounts are refused on mobile: admins use the web app.
 
-The app finds the backend by itself: it uses the laptop's IP address (the one Expo prints) with port 3000, because `localhost` on a phone means the phone itself. To use another backend, such as the deployed one, copy `.env.example` to `.env`, set `EXPO_PUBLIC_API_URL`, and restart `npx expo start`. If the app shows *"Tidak dapat terhubung ke server"*:
+To use the deployed backend on Railway, copy `.env.example` to `.env` before `npx expo start` (it already contains `EXPO_PUBLIC_API_URL` for Railway); restart `npx expo start` after changing `.env`. With `EXPO_PUBLIC_API_URL` empty, the app uses the laptop's IP address (the one Expo prints) with port 3000 instead, because `localhost` on a phone means the phone itself. If the app shows *"Tidak dapat terhubung ke server"*:
 
 - Check that the phone and laptop are on the same Wi-Fi.
 - Allow Node.js through the Windows firewall (private networks).
@@ -100,11 +100,11 @@ GitHub Pages serves the built site from the `gh-pages` branch, which `npm run de
 2. Only the first time (already done for this repository): on GitHub, open **Settings → Pages**, keep Source on **Deploy from a branch**, choose branch **`gh-pages`** and folder **`/ (root)`**, then click **Save**.
 3. After 1–2 minutes the update is live at https://hari-223-3.github.io/TokoKu/. Run `npm run deploy` again whenever the web app changes.
 
-The site's address must match `base: '/TokoKu/'` in `web-admin/vite.config.js`. If the repository is renamed, change `base` to the new name (capital letters included). Until the backend is hosted (Week 13), the deployed site opens, but the catalog shows *"Tidak dapat terhubung ke server"* and login does not work, because the build calls `http://localhost:3000/api`.
+The site's address must match `base: '/TokoKu/'` in `web-admin/vite.config.js`. If the repository is renamed, change `base` to the new name (capital letters included). The build takes the backend address from `web-admin/.env.production` (the Railway URL); without that file it would call `http://localhost:3000/api`.
 
-## Deploying the backend (Week 13)
+## Deploying the backend (Railway)
 
-The hosting platform is chosen in class, but the backend's needs are the same on any platform:
+The backend runs on [Railway](https://railway.com), deployed from the `main` branch: every push to `main` redeploys it. Railway was chosen because the backend needs:
 
 - **An always-on Node.js server, not serverless functions.** `better-sqlite3` is a native module and the database is a single file.
 - **A persistent disk (volume).** Without one, many free hosts wipe files on every restart or redeploy, and every order is lost.
@@ -112,15 +112,19 @@ The hosting platform is chosen in class, but the backend's needs are the same on
 | Setting | Value |
 |---|---|
 | Root directory | `backend` |
-| Build command | `npm install` |
+| Build command | automatic (`npm ci`) |
 | Start command | `npm run seed:if-empty && npm start` |
-| Node.js version | 20 or newer (see `engines` in `backend/package.json`) |
+| Healthcheck path | `/api/health` |
+| Volume | mounted at `/data` (holds the SQLite file) |
+| Node.js version | 22 (pinned in `engines` in `backend/package.json`; `better-sqlite3` needs 22 or newer, and a different Node version crashed with a segmentation fault) |
+| Public domain | Settings → Networking → Generate Domain, target port `8080` |
 
 | Environment variable | Value |
 |---|---|
 | `JWT_SECRET` | A new long random string, not the one from your laptop |
 | `CORS_ORIGIN` | `https://hari-223-3.github.io` (no `/TokoKu`, no trailing `/`) |
-| `DB_PATH` | A file on the persistent disk, e.g. `/data/tokoku.db` |
+| `DB_PATH` | `/data/tokoku.db` (a file on the volume; the folder must exist, so attach the volume first) |
+| `RAILPACK_NODE_VERSION` | `22` (makes Railway's builder use the same Node version as `engines`) |
 | `OPENROUTER_API_KEY` | OpenRouter API key for the AI assistant (optional) |
 | `OPENROUTER_MODEL` | Optional; comma-separated model IDs, tried in order (default `baidu/ernie-5.5-flash-preview:free,particle-ai/particle-1:free,inclusionai/ling-3.2-flash:free`) |
 | `PORT` | Usually set by the platform; the server already reads it |
@@ -135,7 +139,7 @@ After the backend is live:
 4. From `backend/`, run `npm run smoke -- https://<backend>/api` to check the whole flow on the live server.
 5. Update the links at the top of this README and on the first page of the design document.
 
-Free hosting often "sleeps" after a period without traffic, so the first request can take a while. Open `/api/health` a few minutes before a demo.
+All of these steps are done for the current deployment. Open `/api/health` a few minutes before a demo, and avoid pushing to `main` during a demo or recording, because each push restarts the backend.
 
 ## Demo accounts
 
@@ -152,7 +156,7 @@ Created by `npm run seed`. New client accounts can also be made on the **Daftar*
 
 ## API endpoints
 
-Base URL: `http://localhost:3000/api`. Requests and responses are JSON with camelCase fields. Protected routes need the header `Authorization: Bearer <token>`. Errors always look like `{ "message": "..." }` (in Indonesian) with a 400, 401, 403, 404, 409, 429 or 503 status.
+Base URL: `https://tokoku-production-bb1ecf67.up.railway.app/api` (deployed) or `http://localhost:3000/api` (local). Requests and responses are JSON with camelCase fields. Protected routes need the header `Authorization: Bearer <token>`. Errors always look like `{ "message": "..." }` (in Indonesian) with a 400, 401, 403, 404, 409, 429 or 503 status.
 
 | Method | Endpoint | Auth | Request body | Response |
 |---|---|---|---|---|
