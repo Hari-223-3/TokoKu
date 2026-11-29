@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
+import { CANCELLED_STATUS } from "../data/orders";
 import { formatRupiah, initials } from "../utils/format";
 import OrderList from "./OrderList";
 import ProductCatalog from "./ProductCatalog";
@@ -21,8 +22,8 @@ export default function ClientDashboard({ view }) {
 
   // Client hanya melihat pesanan miliknya sendiri
   const myOrders = orders.filter((o) => o.customerId === user.id);
-  const inProgress = myOrders.filter((o) => o.status !== "Selesai").length;
-  const totalSpent = myOrders.reduce((sum, o) => sum + o.totalAmount, 0);
+  const inProgress = myOrders.filter((o) => o.status !== "Selesai" && o.status !== CANCELLED_STATUS).length;
+  const totalSpent = myOrders.filter((o) => o.status !== CANCELLED_STATUS).reduce((sum, o) => sum + o.totalAmount, 0);
 
   if (view === "katalog") {
     return (

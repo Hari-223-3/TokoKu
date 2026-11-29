@@ -5,6 +5,9 @@ export const SHIPPING_METHODS = ["JNE Reguler", "JNE Express", "J&T", "SiCepat"]
 
 export const ORDER_STATUSES = ["Pending", "Dibayar", "Diproses", "Dikirim", "Selesai"];
 
+// Status akhir untuk pesanan yang dibatalkan (tidak termasuk alur ORDER_STATUSES, sama dengan backend/db.js)
+export const CANCELLED_STATUS = "Dibatalkan";
+
 // Warna status sama dengan StatusBadge di web-admin
 export const STATUS_COLORS = {
   Pending: { background: "#EAE5D9", text: "#57534A" },

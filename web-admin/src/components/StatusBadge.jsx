@@ -5,6 +5,7 @@ export const STATUS_COLORS = {
   Diproses: "bg-[#FBE3DC] text-[#A83A21]",
   Dikirim: "bg-[#E1EAE5] text-[#2F5D50]",
   Selesai: "bg-[#2F5D50] text-[#F6F2EA]",
+  Dibatalkan: "bg-red-50 text-red-700",
 };
 
 // Status yang masih menunggu tindakan diberi animasi berdenyut

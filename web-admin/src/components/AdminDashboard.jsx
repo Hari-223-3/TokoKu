@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useData } from "../context/DataContext";
 import { CATEGORIES, LOW_STOCK_LIMIT } from "../data/products";
-import { ORDER_STATUSES } from "../data/orders";
+import { CANCELLED_STATUS, ORDER_STATUSES } from "../data/orders";
 import { formatRupiah } from "../utils/format";
 import EmptyState from "./EmptyState";
 import Icon from "./Icon";
@@ -24,10 +24,11 @@ function AddProductButton() {
   );
 }
 
-// Produk terlaris dihitung sederhana: jumlahkan qty per produk dari semua pesanan
+// Produk terlaris dihitung sederhana: jumlahkan qty per produk dari semua pesanan (kecuali yang dibatalkan)
 function getBestSellers(orders, products, count = 5) {
   const totals = {};
-  orders.forEach((order) =>
+  const counted = orders.filter((order) => order.status !== CANCELLED_STATUS);
+  counted.forEach((order) =>
     order.items.forEach((item) => {
       totals[item.productId] = (totals[item.productId] ?? 0) + item.qty;
     })
@@ -42,7 +43,7 @@ function getBestSellers(orders, products, count = 5) {
 function Overview() {
   const { products, orders } = useData();
 
-  const paidOrders = orders.filter((o) => o.status !== "Pending");
+  const paidOrders = orders.filter((o) => o.status !== "Pending" && o.status !== CANCELLED_STATUS);
   const revenue = paidOrders.reduce((sum, o) => sum + o.totalAmount, 0);
   const pendingCount = orders.filter((o) => o.status === "Pending").length;
   const lowStock = products.filter((p) => p.isActive && p.stock <= LOW_STOCK_LIMIT);
@@ -146,15 +147,24 @@ function ManageProducts() {
   );
 }
 
+// Tab tambahan: pesanan yang pembatalannya sedang menunggu persetujuan admin
+const CANCEL_REQUEST_FILTER = "Minta Dibatalkan";
+
 function ManageOrders() {
   const { orders } = useData();
   const [status, setStatus] = useState("Semua");
-  const filtered = status === "Semua" ? orders : orders.filter((o) => o.status === status);
+  const filtered =
+    status === "Semua"
+      ? orders
+      : status === CANCEL_REQUEST_FILTER
+        ? orders.filter((o) => o.cancelRequest === "requested")
+        : orders.filter((o) => o.status === status);
+  const requestCount = orders.filter((o) => o.cancelRequest === "requested").length;
 
   return (
     <SectionCard title={`Semua Pesanan (${filtered.length})`}>
       <div className="flex gap-2 overflow-x-auto border-b border-[#EEE8DA] px-5 py-3 sm:px-6">
-        {["Semua", ...ORDER_STATUSES].map((s) => (
+        {["Semua", ...ORDER_STATUSES, CANCELLED_STATUS, CANCEL_REQUEST_FILTER].map((s) => (
           <button
             key={s}
             type="button"
@@ -164,6 +174,7 @@ function ManageOrders() {
             }`}
           >
             {s}
+            {s === CANCEL_REQUEST_FILTER && requestCount > 0 && ` (${requestCount})`}
           </button>
         ))}
       </div>

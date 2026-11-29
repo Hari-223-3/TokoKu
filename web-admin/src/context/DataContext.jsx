@@ -92,7 +92,35 @@ export function DataProvider({ children }) {
     return order;
   }
 
-  const value = { products, orders, loading, error, addProduct, updateProduct, deleteProduct, addOrder, updateOrderStatus };
+  // Pembatalan pesanan: server mengembalikan pesanan terbaru, jadi cukup ganti pesanan itu di daftar.
+  // Produk ikut dimuat ulang karena stok bisa dikembalikan saat pesanan menjadi Dibatalkan.
+  async function applyCancel(path, body) {
+    const order = await api(path, { method: "PATCH", body });
+    setOrders((list) => list.map((o) => (o.id === order.id ? order : o)));
+    if (order.status === "Dibatalkan") await reloadProducts();
+    return order;
+  }
+
+  // Client: pesanan Pending langsung Dibatalkan; Dibayar/Diproses menjadi permintaan yang menunggu admin
+  const cancelOrder = (id, reason = "") => applyCancel(`/orders/${id}/cancel`, { reason });
+  // Admin: setujui (status Dibatalkan, stok kembali) atau tolak (pesanan lanjut seperti biasa)
+  const approveCancel = (id) => applyCancel(`/orders/${id}/cancel/approve`);
+  const rejectCancel = (id) => applyCancel(`/orders/${id}/cancel/reject`);
+
+  const value = {
+    products,
+    orders,
+    loading,
+    error,
+    addProduct,
+    updateProduct,
+    deleteProduct,
+    addOrder,
+    updateOrderStatus,
+    cancelOrder,
+    approveCancel,
+    rejectCancel,
+  };
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }
 
